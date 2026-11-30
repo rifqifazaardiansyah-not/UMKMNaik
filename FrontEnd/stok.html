@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stok — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="stok" data-title="Stok">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/stok">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Stok</h1>
+            <div class="page-sub">Pembelian dan penjualan mengubah stok otomatis. Catat di sini hanya yang bukan transaksi.</div>
+          </div>
+          <a class="btn pri" href="/transaksi#tambah">+ Catat pembelian bahan</a>
+        </div>
+
+        <!-- 3 KPI Cards -->
+        <div class="g3">
+          <div class="card kpi kpi-accent-navy">
+            <span class="l">Produk dilacak</span>
+            <span class="v" data-bind="kpi-tracked-count">0</span>
+            <span class="sub" data-bind="kpi-tracked-sub">Belum ada produk dilacak</span>
+          </div>
+          <div class="card kpi kpi-accent-red">
+            <span class="l">Stok menipis</span>
+            <span class="v" data-bind="kpi-low-count">0</span>
+            <span class="sub" data-bind="kpi-low-sub">Tidak ada stok menipis</span>
+          </div>
+          <div class="card kpi kpi-accent-green">
+            <span class="l">Stok negatif</span>
+            <span class="v" data-bind="kpi-neg-count">0</span>
+            <span class="up" data-bind="kpi-neg-sub">Data stok konsisten</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="wide col-stack">
+            <!-- Stok saat ini -->
+            <section class="card">
+              <div class="ch">
+                <h2>Stok saat ini</h2>
+                <span class="tag acc">Diperbarui otomatis</span>
+              </div>
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Produk</th>
+                      <th class="num">Catatan stok</th>
+                      <th class="num">Dibeli</th>
+                      <th class="num">Terjual</th>
+                      <th class="num">Stok</th>
+                      <th class="num">Batas</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stok-levels-body" data-bind="stock-levels">
+                    <tr class="empty-row"><td colspan="7">Belum ada produk dengan pelacakan stok aktif.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="note info">Bahan baku berkurang lewat catatan pemakaian (penyesuaian) atau mutasi otomatis sesuai pengaturan produk.</div>
+            </section>
+
+            <!-- Riwayat catatan stok -->
+            <section class="card">
+              <div class="ch">
+                <h2>Riwayat catatan stok</h2>
+                <span class="tag">Mutasi terbaru</span>
+              </div>
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Produk</th>
+                      <th>Jenis</th>
+                      <th class="num">Jumlah</th>
+                      <th>Alasan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stok-history-body" data-bind="stock-history">
+                    <tr class="empty-row"><td colspan="5">Belum ada riwayat perubahan stok.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Catat Perubahan Stok -->
+          <form class="card narrow" id="stock-mutation-form" data-endpoint="/api/stok/mutasi">
+            <h2>Catat perubahan stok</h2>
+            <div class="field">
+              <label for="s-produk">Produk</label>
+              <select class="in" id="s-produk" name="product_id" data-bind="stock-product-options" required>
+                <option value="">Pilih produk...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-jenis">Jenis</label>
+              <select class="in" id="s-jenis" name="type">
+                <option value="adjustment">Penyesuaian (stok opname atau pemakaian)</option>
+                <option value="production">Produksi (barang jadi)</option>
+                <option value="initial">Stok awal</option>
+                <option value="damaged">Barang rusak atau hilang</option>
+                <option value="other">Lainnya</option>
+              </select>
+            </div>
+            <div class="row">
+              <div class="field"><label for="s-jumlah">Jumlah (+ atau −)</label><input class="in" id="s-jumlah" name="qty" type="number" step="any" placeholder="0" required /></div>
+              <div class="field"><label for="s-biaya">Biaya per unit</label><input class="in" id="s-biaya" name="unit_cost" type="number" min="0" placeholder="Opsional" /></div>
+            </div>
+            <div class="field"><label for="s-waktu">Waktu</label><input class="in" id="s-waktu" name="occurred_at" type="datetime-local" /></div>
+            <div class="field"><label for="s-alasan">Alasan</label><input class="in" id="s-alasan" name="reason" type="text" placeholder="mis. Pemakaian harian" /></div>
+            <div class="note">Produksi dan stok awal harus positif. Barang rusak harus negatif.</div>
+            <button type="submit" class="btn pri" id="save-stok-btn">Simpan</button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    document.getElementById('stock-mutation-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const productId = document.getElementById('s-produk').value;
+      const type = document.getElementById('s-jenis').value;
+      const delta = Number(document.getElementById('s-jumlah').value) || 0;
+      const unitCost = document.getElementById('s-biaya').value;
+      const occurredAt = document.getElementById('s-waktu').value;
+      const reason = document.getElementById('s-alasan').value.trim();
+
+      if (!productId) {
+        window.showToast('Pilih produk terlebih dahulu.');
+        return;
+      }
+      if ((type === 'production' || type === 'initial') && delta <= 0) {
+        window.showToast('Produksi dan stok awal wajib bernilai positif.');
+        return;
+      }
+      if (type === 'damaged' && delta >= 0) {
+        window.showToast('Barang rusak atau hilang wajib bernilai negatif.');
+        return;
+      }
+
+      window.dispatchEvent(new CustomEvent('umkm:stock-mutation-submit', {
+        detail: {
+          product_id: productId,
+          type,
+          qty: delta,
+          unit_cost: unitCost ? Number(unitCost) : null,
+          occurred_at: occurredAt || null,
+          reason
+        }
+      }));
+    });
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

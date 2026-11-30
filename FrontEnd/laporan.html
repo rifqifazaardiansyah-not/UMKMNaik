@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="laporan" data-title="Laporan">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/laporan">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Laporan</h1>
+            <div class="page-sub">Ringkasan bulanan, pengeluaran per kategori, dan kesehatan data.</div>
+          </div>
+          <div class="row" style="align-items:center;gap:10px;">
+            <div class="seg" id="lap-range-seg">
+              <button type="button" data-months="3">3 bulan</button>
+              <button type="button" class="on" data-months="6">6 bulan</button>
+              <button type="button" data-months="12">12 bulan</button>
+            </div>
+            <button type="button" class="btn" id="btn-export-excel">Unduh Excel</button>
+            <button type="button" class="btn pri" id="btn-export-pdf">Unduh PDF</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Ringkasan Bulanan -->
+          <section class="card wide">
+            <div class="ch">
+              <h2>Ringkasan bulanan</h2>
+              <span class="tag acc" id="lap-range-tag">6 bulan terakhir</span>
+            </div>
+            <div class="bars" id="lap-bars" data-bind="monthly-bars">
+              <div class="empty-state" style="width:100%;">Belum ada data grafik bulanan.</div>
+            </div>
+            <div class="legend">
+              <span><b></b>Penjualan</span>
+              <span><b class="b"></b>Pengeluaran</span>
+            </div>
+            <div class="tw">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bulan</th>
+                    <th class="num">Penjualan</th>
+                    <th class="num">Pengeluaran</th>
+                    <th class="num">Biaya platform</th>
+                    <th class="num">Surplus operasional</th>
+                    <th class="num">Transaksi</th>
+                  </tr>
+                </thead>
+                <tbody id="lap-tbody" data-bind="monthly-rows">
+                  <tr class="empty-row"><td colspan="6">Belum ada data laporan bulanan.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note">Surplus operasional = penjualan − pengeluaran − biaya platform. Ini bukan laba bersih akuntansi.</div>
+          </section>
+
+          <!-- Right Column -->
+          <div class="narrow col-stack">
+            <section class="card" id="gross-profit-card">
+              <div class="ch">
+                <h2>Laba kotor</h2>
+                <span class="tag" data-bind="gross-profit-badge">–</span>
+              </div>
+              <p data-bind="gross-profit-message">Belum ada data laba kotor. Lengkapi HPP produk setelah data tersedia.</p>
+              <a class="btn pri" href="/produk">Lengkapi HPP</a>
+            </section>
+
+            <section class="card">
+              <div class="ch">
+                <h2>Kesehatan data</h2>
+                <span class="tag acc">Audit Sistem</span>
+              </div>
+              <div data-bind="audit-list">
+                <div class="li"><span>Subtotal tidak sama dengan jumlah item</span><span class="tag" data-bind="audit-mismatch">0</span></div>
+                <div class="li"><span>Pembayaran melebihi total</span><span class="tag" data-bind="audit-overpay">0</span></div>
+                <div class="li"><span>Stok negatif</span><span class="tag" data-bind="audit-neg-stock">0</span></div>
+              </div>
+              <a class="btn" href="/transaksi">Periksa transaksi</a>
+            </section>
+          </div>
+        </div>
+
+        <!-- Pengeluaran per Kategori -->
+        <section class="card">
+          <div class="ch">
+            <h2 data-bind="expense-cat-title">Pengeluaran per kategori</h2>
+            <span class="tag" id="expense-cat-total" data-bind="expense-cat-total">Total Rp 0</span>
+          </div>
+          <div id="expense-cat-grid" class="g2" data-bind="expense-categories">
+            <div class="empty-state" style="grid-column:1 / -1;">Belum ada rincian pengeluaran per kategori.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      let currentMonths = 6;
+
+      document.querySelectorAll('#lap-range-seg button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#lap-range-seg button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          currentMonths = Number(btn.dataset.months) || 6;
+          document.getElementById('lap-range-tag').textContent = `${currentMonths} bulan terakhir`;
+          window.dispatchEvent(new CustomEvent('umkm:report-range-change', {
+            detail: { months: currentMonths }
+          }));
+        });
+      });
+
+      document.getElementById('btn-export-excel')?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('umkm:report-export', {
+          detail: { format: 'xlsx', months: currentMonths }
+        }));
+      });
+
+      document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('umkm:report-export', {
+          detail: { format: 'pdf', months: currentMonths }
+        }));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

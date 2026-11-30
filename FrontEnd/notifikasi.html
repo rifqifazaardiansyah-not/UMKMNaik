@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifikasi — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="notifikasi" data-title="Notifikasi">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/notifikasi">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Notifikasi</h1>
+            <div class="page-sub">Hal yang perlu kamu tindak lanjuti. Dibuat otomatis oleh sistem.</div>
+          </div>
+          <button type="button" class="btn" id="mark-all-read">Tandai semua dibaca</button>
+        </div>
+
+        <section class="card">
+          <div class="tabs" id="notif-tabs">
+            <button type="button" class="on" data-tab="all">Semua</button>
+            <button type="button" data-tab="unread">Belum dibaca (<span id="unread-cnt" data-bind="unread-count">0</span>)</button>
+            <button type="button" data-tab="stok">Stok</button>
+            <button type="button" data-tab="pembayaran">Pembayaran</button>
+            <button type="button" data-tab="ai">AI</button>
+            <button type="button" data-tab="impor">Impor</button>
+          </div>
+
+          <div id="notif-list" data-bind="notifications">
+            <div class="empty-state">Belum ada notifikasi.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      document.querySelectorAll('#notif-tabs button').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#notif-tabs button').forEach((t) => t.classList.remove('on'));
+          tab.classList.add('on');
+          const mode = tab.dataset.tab;
+          document.querySelectorAll('#notif-list .tl').forEach((item) => {
+            if (mode === 'all') item.style.display = 'flex';
+            else if (mode === 'unread') item.style.display = item.dataset.unread === 'true' ? 'flex' : 'none';
+            else item.style.display = item.dataset.cat === mode ? 'flex' : 'none';
+          });
+          window.dispatchEvent(new CustomEvent('umkm:notif-filter', { detail: { tab: mode } }));
+        });
+      });
+
+      document.getElementById('mark-all-read')?.addEventListener('click', () => {
+        document.querySelectorAll('#notif-list .tl').forEach((item) => {
+          item.dataset.unread = 'false';
+          item.querySelectorAll('.unread').forEach((el) => el.classList.remove('unread'));
+          item.querySelectorAll('.dot').forEach((dot) => dot.remove());
+        });
+        const cntEl = document.getElementById('unread-cnt');
+        if (cntEl) cntEl.textContent = '0';
+        window.UMKMUp?.setNotifCount(0);
+        window.dispatchEvent(new CustomEvent('umkm:notif-mark-all-read'));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

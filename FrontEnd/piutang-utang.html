@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Piutang dan Utang — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="piutang" data-title="Piutang dan Utang">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/receivables">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Piutang dan Utang</h1>
+            <div class="page-sub">Transaksi selesai yang belum lunas. Setiap cicilan tercatat dan status bayar berubah otomatis.</div>
+          </div>
+          <span class="tag acc">Cicilan &amp; Jatuh Tempo</span>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="g4">
+          <div class="card kpi kpi-accent-green">
+            <span class="l">Total piutang</span>
+            <span class="v" data-bind="total_receivable">Rp 0</span>
+            <span class="sub" data-bind="receivable_count">0 transaksi</span>
+          </div>
+          <div class="card kpi kpi-accent-red">
+            <span class="l">Terlambat</span>
+            <span class="v" data-bind="total_overdue">Rp 0</span>
+            <span class="sub" data-bind="overdue_count">0 transaksi lewat jatuh tempo</span>
+          </div>
+          <div class="card kpi kpi-accent-blue">
+            <span class="l">Jatuh tempo 7 hari ke depan</span>
+            <span class="v" data-bind="total_due_soon">Rp 0</span>
+            <span class="sub" data-bind="due_soon_count">0 transaksi</span>
+          </div>
+          <div class="card kpi kpi-accent-navy">
+            <span class="l">Total utang ke pemasok</span>
+            <span class="v" data-bind="total_payable">Rp 0</span>
+            <span class="sub" data-bind="payable_count">0 transaksi</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Left Table -->
+          <section class="card wide">
+            <div class="ch">
+              <div class="seg" id="dir-seg">
+                <button type="button" class="on" data-dir="receivable">Piutang (pelanggan)</button>
+                <button type="button" data-dir="payable">Utang (pemasok)</button>
+              </div>
+            </div>
+            <div class="row" style="align-items:flex-end;">
+              <div class="field">
+                <label for="pf-kontak">Kontak</label>
+                <select class="in" id="pf-kontak" name="contact_id"><option value="all">Semua</option></select>
+              </div>
+              <div class="field">
+                <label for="pf-status">Status</label>
+                <select class="in" id="pf-status" name="status">
+                  <option value="all">Semua</option>
+                  <option value="overdue">Terlambat</option>
+                  <option value="upcoming">Belum jatuh tempo</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tw">
+              <table>
+                <thead>
+                  <tr>
+                    <th id="col-pihak">Kontak</th>
+                    <th>Transaksi</th>
+                    <th>Jatuh tempo</th>
+                    <th class="num">Total</th>
+                    <th class="num">Dibayar</th>
+                    <th class="num">Sisa</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="piutang-tbody" data-bind="rows">
+                  <tr class="empty-row"><td colspan="8">Belum ada data piutang atau utang.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right Column: Form + Riwayat -->
+          <div class="narrow col-stack">
+            <form class="card" id="payment-form">
+              <h2>Catat pembayaran</h2>
+              <div class="sub" id="pay-target-sub">Pilih transaksi pada tabel untuk mencatat cicilan</div>
+              <input type="hidden" name="transaction_id" id="pay-tx-id" value="" />
+              <div>
+                <div class="li"><span>Total</span><b class="num" id="pay-total">Rp 0</b></div>
+                <div class="li"><span>Sudah dibayar</span><b class="num" id="pay-paid">Rp 0</b></div>
+                <div class="li"><span>Sisa</span><b class="num" id="pay-remain">Rp 0</b></div>
+              </div>
+              <div class="field">
+                <label for="b-jumlah">Jumlah dibayar (Rp)</label>
+                <input class="in" id="b-jumlah" name="amount" type="number" min="0" placeholder="0" />
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="b-metode">Metode</label>
+                  <select class="in" id="b-metode" name="payment_method"><option value="transfer">Transfer</option><option value="cash">Tunai</option><option value="qris">QRIS</option></select>
+                </div>
+                <div class="field">
+                  <label for="b-tgl">Tanggal</label>
+                  <input class="in" id="b-tgl" name="paid_at" type="date" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="b-cat">Catatan</label>
+                <input class="in" id="b-cat" name="notes" type="text" placeholder="Opsional" />
+              </div>
+              <button type="submit" class="btn pri" id="save-pay-btn">Simpan pembayaran</button>
+            </form>
+
+            <section class="card">
+              <h2>Riwayat pembayaran</h2>
+              <div id="pay-history" data-bind="payment_history">
+                <div class="empty-state">Belum ada riwayat pembayaran.</div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      document.querySelectorAll('#dir-seg button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#dir-seg button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          document.dispatchEvent(new CustomEvent('umkm:direction-change', { detail: { direction: btn.dataset.dir } }));
+        });
+      });
+
+      document.getElementById('payment-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(e.target));
+        document.dispatchEvent(new CustomEvent('umkm:payment-submit', { detail: data }));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

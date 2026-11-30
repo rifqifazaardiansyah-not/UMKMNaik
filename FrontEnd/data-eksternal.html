@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Eksternal — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="eksternal" data-title="Data Eksternal">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/data-eksternal">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Data Eksternal</h1>
+            <div class="page-sub">Konteks tambahan untuk AI: ekonomi daerah, harga bahan, musim, dan pasar. Bukan data usahamu.</div>
+          </div>
+          <a class="btn pri" href="#tambah-dataset">+ Tambah datasetmu</a>
+        </div>
+
+        <div class="note info">AI memakai data ini hanya sebagai konteks dan menyebut sumbernya. AI tidak menyimpulkan sebab-akibat dari data eksternal.</div>
+
+        <div class="row">
+          <div class="wide col-stack">
+            <section class="card">
+              <div class="ch">
+                <div class="seg" id="ext-seg">
+                  <button type="button" class="on" data-scope="all">Semua</button>
+                  <button type="button" data-scope="Bersama">Dataset bersama</button>
+                  <button type="button" data-scope="Milikmu">Milikmu</button>
+                </div>
+                <span class="tag" data-bind="ext-count">0 dataset</span>
+              </div>
+
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Judul</th>
+                      <th>Kategori</th>
+                      <th>Penyedia</th>
+                      <th>Cakupan</th>
+                      <th>Pakai di AI</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ext-tbody" data-bind="external-rows">
+                    <tr class="empty-row"><td colspan="5">Belum ada dataset eksternal tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card" id="ext-preview-card">
+              <div class="ch">
+                <h2 data-bind="preview-title">Pratinjau dataset</h2>
+                <span class="tag acc">Pratinjau Data</span>
+              </div>
+              <div class="sub" data-bind="preview-meta">Pilih salah satu dataset di tabel atas untuk melihat pratinjau.</div>
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr><th>Periode</th><th>Metrik</th><th>Dimensi</th><th class="num">Nilai</th></tr>
+                  </thead>
+                  <tbody id="ext-preview-tbody" data-bind="preview-rows">
+                    <tr class="empty-row"><td colspan="4">Belum ada data pratinjau.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="narrow col-stack">
+            <form class="card" id="tambah-dataset" data-endpoint="/api/data-eksternal">
+              <h2>Tambah dataset milikmu</h2>
+              <div class="field"><label for="e-judul">Judul</label><input class="in" id="e-judul" name="title" type="text" placeholder="mis. Harga bahan di pasar langganan" required /></div>
+              <div class="field">
+                <label for="e-kat">Kategori</label>
+                <select class="in" id="e-kat" name="category">
+                  <option value="commodity_price">Harga komoditas</option>
+                  <option value="regional_economy">Ekonomi daerah</option>
+                  <option value="market_demand">Permintaan pasar</option>
+                  <option value="industry_trend">Tren industri</option>
+                  <option value="seasonality">Musim dan hari besar</option>
+                  <option value="competitor">Kompetitor</option>
+                  <option value="consumer_behavior">Perilaku konsumen</option>
+                  <option value="other">Lainnya</option>
+                </select>
+              </div>
+              <div class="field"><label for="e-ringkas">Ringkasan (untuk AI)</label><textarea class="in" id="e-ringkas" name="summary" placeholder="Isi catatan atau ringkasan laporan"></textarea></div>
+              <div class="row">
+                <div class="field"><label for="e-penyedia">Penyedia</label><input class="in" id="e-penyedia" name="provider" type="text" placeholder="mis. Riset sendiri" /></div>
+                <div class="field"><label for="e-url">Tautan sumber</label><input class="in" id="e-url" name="source_url" type="url" placeholder="https://" /></div>
+              </div>
+              <div class="row">
+                <div class="field"><label for="e-wil">Wilayah</label><input class="in" id="e-wil" name="region" type="text" placeholder="mis. Kota/Kabupaten" /></div>
+                <div class="field">
+                  <label for="e-gran">Periode data</label>
+                  <select class="in" id="e-gran" name="granularity">
+                    <option value="none">Tanpa deret waktu</option>
+                    <option value="daily">Harian</option>
+                    <option value="weekly">Mingguan</option>
+                    <option value="monthly">Bulanan</option>
+                  </select>
+                </div>
+              </div>
+              <label class="dropzone">
+                <input type="file" id="e-file" name="file" accept=".csv,.xlsx,.xls" style="display:none;" />
+                <span id="e-file-label">📄 Unggah file CSV atau Excel (opsional)</span>
+              </label>
+              <button type="submit" class="btn pri">Simpan dataset</button>
+            </form>
+
+            <section class="card flat">
+              <h2>Khusus admin</h2>
+              <p class="sub">Tombol Tambah dataset bersama hanya tampil untuk pengelola sistem. Pemilik usaha hanya bisa membaca dataset bersama.</p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      document.querySelectorAll('#ext-seg button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#ext-seg button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          const sc = btn.dataset.scope;
+          document.querySelectorAll('#ext-tbody tr:not(.empty-row)').forEach((tr) => {
+            tr.style.display = sc === 'all' || tr.dataset.scope === sc ? '' : 'none';
+          });
+          window.dispatchEvent(new CustomEvent('umkm:external-filter', { detail: { scope: sc } }));
+        });
+      });
+
+      document.getElementById('e-file')?.addEventListener('change', function () {
+        const name = this.files[0]?.name;
+        document.getElementById('e-file-label').textContent = name ? ('📄 ' + name) : '📄 Unggah file CSV atau Excel (opsional)';
+      });
+
+      document.getElementById('tambah-dataset')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        window.dispatchEvent(new CustomEvent('umkm:external-dataset-submit', {
+          detail: { formData: fd, data: Object.fromEntries(fd.entries()) }
+        }));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

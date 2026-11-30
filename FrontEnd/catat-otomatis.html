@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catat Otomatis — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="catat" data-title="Catat Otomatis">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/ai/messages">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Catat Otomatis</h1>
+            <div class="page-sub">Ketik atau ucapkan transaksi, sistem mencatatnya untuk kamu.</div>
+          </div>
+          <span class="tag acc">AI Pencatatan Aktif</span>
+        </div>
+
+        <div class="row">
+          <!-- Left Wide Chat Panel -->
+          <section class="card wide" style="gap:16px;">
+            <div class="chat" id="chat-stream" data-bind="messages">
+              <div class="empty-state" id="chat-empty-state">
+                Belum ada riwayat percakapan. Ketik atau klik mikrofon untuk mulai mencatat transaksi.
+              </div>
+            </div>
+
+            <!-- Live Voice Transcription Status -->
+            <div id="voice-status" class="note info" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span id="voice-status-text">Mendengarkan suara...</span>
+              <span class="tag bad-solid" id="voice-timer">0:00</span>
+            </div>
+
+            <!-- Input Composer -->
+            <form id="catat-ai-form" class="row" style="align-items:flex-end;border-top:1px solid var(--border);padding-top:16px;">
+              <button class="mic" type="button" id="mic-btn" aria-label="Rekam suara" title="Klik untuk mulai / berhenti transkrip suara">
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+              </button>
+              <div class="field" style="flex:1 1 260px;">
+                <label for="pesan-ai">Pesan (ketik atau klik mikrofon untuk bicara)</label>
+                <input class="in" id="pesan-ai" name="message" type="text" placeholder="Ketik atau ucapkan transaksi..." />
+              </div>
+              <button type="submit" class="btn pri" id="send-ai-btn">Kirim</button>
+            </form>
+          </section>
+
+          <!-- Right Narrow Column -->
+          <div class="narrow col-stack">
+            <section class="card">
+              <div class="ch">
+                <h2>Menunggu konfirmasi</h2>
+                <span class="tag warn" id="pending-count">0</span>
+              </div>
+              <div id="pending-list" data-bind="pending_entries">
+                <div class="empty-state">Tidak ada entri menunggu konfirmasi.</div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>Pengaturan pencatatan</h2>
+              <label class="chk">
+                <input id="auto-confirm-chk" name="ai_auto_confirm" type="checkbox" />
+                <span>Catat langsung bila AI yakin</span>
+              </label>
+              <div class="sub">Jika dimatikan, semua entri minta konfirmasi dulu sebelum masuk transaksi.</div>
+            </section>
+
+            <section class="card">
+              <h2>Contoh ucapan</h2>
+              <div class="chips">
+                <button type="button" class="chip" data-example="terjual kaos 2 pcs 150 rb">terjual kaos 2 pcs 150 rb</button>
+                <button type="button" class="chip" data-example="beli gas 3 kg 23 rb">beli gas 3 kg 23 rb</button>
+                <button type="button" class="chip" data-example="gaji karyawan 1 juta">gaji karyawan 1 juta</button>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>Riwayat hari ini</h2>
+              <div id="today-history" data-bind="today_entries">
+                <div class="empty-state">Belum ada catatan hari ini.</div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      const input = document.getElementById('pesan-ai');
+      const micBtn = document.getElementById('mic-btn');
+      const voiceStatus = document.getElementById('voice-status');
+      const voiceStatusText = document.getElementById('voice-status-text');
+      const voiceTimerEl = document.getElementById('voice-timer');
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isListening = false;
+      let baseText = '';
+      let finalTranscript = '';
+      let timerInterval = null;
+      let elapsedSec = 0;
+
+      function formatDuration(sec) {
+        return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      }
+
+      function setStatus(type, msg, showTimer = false) {
+        voiceStatus.style.display = 'flex';
+        voiceStatus.className = 'note ' + (type === 'error' ? 'danger' : type === 'warn' ? '' : 'info');
+        voiceStatusText.textContent = msg;
+        voiceTimerEl.style.display = showTimer ? 'inline-flex' : 'none';
+      }
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function stopListening(silent = false) {
+        isListening = false;
+        micBtn.classList.remove('recording');
+        stopTimer();
+        if (recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        if (!silent) {
+          if (finalTranscript.trim() || input.value.trim()) {
+            setStatus('info', 'Transkrip suara selesai. Periksa teks lalu klik Kirim.', false);
+          } else {
+            voiceStatus.style.display = 'none';
+          }
+        }
+      }
+
+      function initRecognition() {
+        if (!SpeechRecognition) return null;
+        const rec = new SpeechRecognition();
+        rec.lang = 'id-ID';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          isListening = true;
+          micBtn.classList.add('recording');
+          elapsedSec = 0;
+          voiceTimerEl.textContent = '0:00';
+          stopTimer();
+          timerInterval = setInterval(() => {
+            elapsedSec += 1;
+            voiceTimerEl.textContent = formatDuration(elapsedSec);
+          }, 1000);
+          setStatus('info', '🎙 Mendengarkan (Bahasa Indonesia)... Silakan ucapkan transaksi, klik Mic lagi untuk berhenti.', true);
+        };
+
+        rec.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += (finalTranscript ? ' ' : '') + transcript.trim();
+            } else {
+              interim += transcript;
+            }
+          }
+          const prefix = baseText ? baseText + ' ' : '';
+          input.value = (prefix + finalTranscript + (interim ? ' ' + interim : '')).trim();
+        };
+
+        rec.onerror = (event) => {
+          stopListening(true);
+          const errMap = {
+            'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon pada pengaturan browser (http://localhost atau HTTPS).',
+            'service-not-allowed': 'Layanan pengenalan suara diblokir. Buka halaman melalui http://localhost atau HTTPS.',
+            'no-speech': 'Tidak ada suara terdengar. Silakan coba lagi.',
+            'audio-capture': 'Mikrofon tidak terdeteksi di perangkat ini.',
+            'network': 'Transkrip suara membutuhkan koneksi internet aktif pada Chrome/Edge.',
+            'aborted': 'Perekaman suara dibatalkan.'
+          };
+          const msg = errMap[event.error] || ('Gagal merekam suara: ' + event.error);
+          setStatus(event.error === 'no-speech' ? 'warn' : 'error', msg, false);
+          window.showToast(msg);
+        };
+
+        rec.onend = () => {
+          if (isListening) {
+            isListening = false;
+            micBtn.classList.remove('recording');
+            stopTimer();
+            if (input.value.trim()) {
+              setStatus('info', 'Transkrip suara siap. Edit bila perlu lalu klik Kirim.', false);
+            }
+          }
+        };
+
+        return rec;
+      }
+
+      micBtn.addEventListener('click', () => {
+        if (!SpeechRecognition) {
+          const msg = 'Browser ini belum mendukung Web Speech API. Gunakan Google Chrome atau Microsoft Edge.';
+          setStatus('error', msg, false);
+          window.showToast(msg);
+          return;
+        }
+        if (isListening) {
+          stopListening(false);
+          return;
+        }
+        baseText = input.value.trim();
+        finalTranscript = '';
+        recognition = initRecognition();
+        try {
+          recognition.start();
+        } catch (err) {
+          setStatus('error', 'Tidak dapat memulai mikrofon: ' + err.message, false);
+        }
+      });
+
+      if (new URLSearchParams(window.location.search).get('voice') === '1') {
+        setStatus('info', 'Klik tombol mikrofon di bawah untuk mulai mencatat lewat suara.', false);
+      }
+
+      document.querySelectorAll('[data-example]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          input.value = chip.dataset.example;
+          input.focus();
+        });
+      });
+
+      document.getElementById('catat-ai-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (isListening) stopListening(true);
+        const text = input.value.trim();
+        if (!text) return;
+        document.dispatchEvent(new CustomEvent('umkm:ai-message-submit', {
+          detail: {
+            message: text,
+            autoConfirm: document.getElementById('auto-confirm-chk').checked,
+            durationSec: elapsedSec
+          }
+        }));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

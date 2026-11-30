@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buat Akun — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="daftar" data-title="Buat Akun">
+  <div class="authwrap">
+    <div style="background:#fff;padding:10px 20px;border-radius:16px;box-shadow:var(--shadow-md);" data-umkm-logo data-size="40"></div>
+
+    <form class="authcard" id="register-form" data-endpoint="/api/auth/register">
+      <div>
+        <h1 class="page-title" style="font-size:22px;">Buat akun</h1>
+        <div class="page-sub">Gratis untuk mulai. Setelah ini kamu mengisi profil usaha.</div>
+      </div>
+      <div class="note danger" id="register-alert" data-bind="register-alert" style="display:none;"></div>
+      <div class="field"><label for="d-nama">Nama lengkap</label><input class="in" id="d-nama" name="full_name" type="text" placeholder="Nama lengkap" autocomplete="name" required /></div>
+      <div class="field"><label for="d-email">Email</label><input class="in" id="d-email" name="email" type="email" placeholder="nama@email.com" autocomplete="email" required /></div>
+      <div class="field"><label for="d-telp">Nomor WhatsApp (opsional)</label><input class="in" id="d-telp" name="phone" type="text" placeholder="08..." autocomplete="tel" /></div>
+      <div class="field"><label for="d-pass">Password</label><input class="in" id="d-pass" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" required /></div>
+      <div class="field"><label for="d-pass2">Ulangi password</label><input class="in" id="d-pass2" name="password_confirm" type="password" placeholder="Ulangi password" autocomplete="new-password" minlength="8" required /></div>
+      <label class="chk">
+        <input id="d-setuju" name="agree_terms" type="checkbox" required />
+        <span style="font-size:13px;">Saya setuju dengan syarat penggunaan dan kebijakan privasi</span>
+      </label>
+      <button type="submit" class="btn pri" style="width:100%;">Buat akun</button>
+      <div class="note info" id="register-verify-note" style="display:none;">Tautan verifikasi telah dikirim ke email Anda.</div>
+      <div class="sub" style="text-align:center;">
+        Sudah punya akun? <a href="/masuk" style="color:var(--royal);font-weight:700;text-decoration:none;">Masuk</a>
+      </div>
+    </form>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    document.getElementById('register-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('d-pass').value;
+      const pass2 = document.getElementById('d-pass2').value;
+      if (pass !== pass2) {
+        window.showToast('Konfirmasi password tidak cocok.');
+        return;
+      }
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.agree_terms = document.getElementById('d-setuju').checked;
+      window.dispatchEvent(new CustomEvent('umkm:register-submit', { detail: data }));
+    });
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

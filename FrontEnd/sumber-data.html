@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sumber Data dan Impor — UMKM Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+</head>
+<body data-page="sumber" data-title="Sumber Data dan Impor">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="top-header"></header>
+
+      <main class="main-content" data-endpoint="/api/sumber-data">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Sumber Data</h1>
+            <div class="page-sub">Semua cara mencatat bisa dipakai bersamaan. Impor file Excel atau CSV di sini.</div>
+          </div>
+          <label class="btn pri" style="cursor:pointer;">
+            <input type="file" id="import-file-input" name="file" accept=".xlsx,.xls,.csv" style="display:none;" />
+            + Impor file
+          </label>
+        </div>
+
+        <!-- Sumber Data Kamu -->
+        <section class="card">
+          <div class="ch">
+            <h2>Sumber data kamu</h2>
+            <span class="tag acc">Multi-sumber aktif</span>
+          </div>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Tipe</th>
+                  <th>Impor terakhir</th>
+                  <th class="num">Berhasil</th>
+                  <th class="num">Gagal</th>
+                  <th class="num">Mungkin duplikat</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="sources-tbody" data-bind="sources-rows">
+                <tr class="empty-row"><td colspan="7">Belum ada sumber data atau riwayat impor.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chips">
+            <span class="tag">Marketplace · Segera hadir</span>
+            <span class="tag">Aplikasi kasir · Segera hadir</span>
+            <span class="tag">Payment gateway · Segera hadir</span>
+          </div>
+          <div class="sub">Sumber yang sudah berisi data hanya dapat dinonaktifkan, tidak dihapus agar riwayat tetap terjaga.</div>
+        </section>
+
+        <!-- Impor File Wizard -->
+        <section class="card" id="import-wizard" data-endpoint="/api/impor">
+          <div class="ch">
+            <h2 id="import-filename" data-bind="import-filename">Impor file: belum ada file dipilih</h2>
+            <span class="tag" id="import-status-tag" data-bind="import-status">Menunggu file</span>
+          </div>
+
+          <div class="steps" id="import-steps">
+            <span class="step on" data-step="1">1 Unggah</span>
+            <span class="step" data-step="2">2 Mapping kolom</span>
+            <span class="step" data-step="3">3 Validasi dan duplikat</span>
+            <span class="step" data-step="4">4 Konfirmasi</span>
+            <span class="step" data-step="5">5 Selesai</span>
+          </div>
+
+          <div class="row">
+            <!-- Mapping Kolom -->
+            <div class="card wide" style="gap:12px;">
+              <div class="ch">
+                <h2>Mapping kolom</h2>
+                <span class="tag" data-bind="mapping-status">Siap</span>
+              </div>
+              <div class="row" style="align-items:flex-end;">
+                <div class="field"><label for="tpl">Template tersimpan</label><select class="in" id="tpl" name="template_id" data-bind="template-options"><option value="">Tanpa template</option></select></div>
+                <div class="field"><label for="sheet">Sheet</label><select class="in" id="sheet" name="sheet" data-bind="sheet-options"><option value="">–</option></select></div>
+                <div class="field"><label for="fmt-tgl">Format tanggal</label><select class="in" id="fmt-tgl" name="date_format"><option value="DD/MM/YYYY">DD/MM/YYYY</option><option value="MM/DD/YYYY">MM/DD/YYYY</option><option value="YYYY-MM-DD">YYYY-MM-DD</option></select></div>
+                <div class="field"><label for="fmt-angka">Format angka</label><select class="in" id="fmt-angka" name="number_format"><option value="id">1.250.000,50 (Indonesia)</option><option value="en">1,250,000.50 (Inggris)</option></select></div>
+              </div>
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr><th>Kolom di file</th><th>Contoh isi</th><th>Field sistem</th><th>Dikenali</th></tr>
+                  </thead>
+                  <tbody id="mapping-tbody" data-bind="mapping-rows">
+                    <tr class="empty-row"><td colspan="4">Unggah file Excel atau CSV untuk memetakan kolom.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="note info">Status selesai dihitung sebagai pendapatan. Dibatalkan dan pengembalian tidak dihitung.</div>
+              <label class="chk">
+                <input id="simpan-tpl" name="save_template" type="checkbox" />
+                <span>Simpan mapping sebagai template</span>
+              </label>
+            </div>
+
+            <!-- Hasil Validasi -->
+            <div class="narrow col-stack">
+              <div class="card">
+                <h2>Hasil validasi</h2>
+                <div>
+                  <div class="li"><span>Total baris</span><b class="num" data-bind="val-total">0</b></div>
+                  <div class="li"><span>Valid</span><b class="num" style="color:var(--brand-green-dark);" data-bind="val-valid">0</b></div>
+                  <div class="li"><span>Error</span><span class="tag" data-bind="val-error">0</span></div>
+                  <div class="li"><span>Pasti duplikat (dilewati)</span><span class="tag" data-bind="val-exact-dup">0</span></div>
+                  <div class="li"><span>Mungkin duplikat</span><span class="tag" data-bind="val-maybe-dup">0</span></div>
+                </div>
+                <button type="button" class="btn" id="btn-download-errors">Unduh daftar error</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mungkin duplikat -->
+          <div class="card" style="gap:12px;">
+            <div class="ch">
+              <h2>Mungkin duplikat: pilih tindakan</h2>
+              <span class="tag" data-bind="dup-count-tag">0 baris perlu keputusan</span>
+            </div>
+            <div class="tw">
+              <table>
+                <thead>
+                  <tr><th>Baris</th><th>Data di file</th><th>Mirip dengan</th><th>Tindakan</th></tr>
+                </thead>
+                <tbody id="duplicate-tbody" data-bind="duplicate-rows">
+                  <tr class="empty-row"><td colspan="4">Tidak ada baris duplikat untuk ditinjau.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="row" style="justify-content:flex-end;">
+              <button type="button" class="btn" id="btn-cancel-import">Batalkan impor</button>
+              <button type="button" class="btn pri" id="btn-confirm-import">Konfirmasi impor</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/animations.js"></script>
+  <script type="module">
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    window.MotionLib = { animate, inView };
+    if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
+  </script>
+  <script>
+    (function () {
+      const fileInput = document.getElementById('import-file-input');
+      const dupBody = document.getElementById('duplicate-tbody');
+
+      fileInput?.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        document.getElementById('import-filename').textContent = 'Impor file: ' + file.name;
+        document.getElementById('import-status-tag').textContent = 'File dipilih';
+        window.dispatchEvent(new CustomEvent('umkm:import-file-selected', { detail: { file } }));
+      });
+
+      dupBody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.dup-seg button');
+        if (!btn) return;
+        const seg = btn.closest('.dup-seg');
+        seg.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+        btn.classList.add('on');
+        const tr = btn.closest('tr');
+        window.dispatchEvent(new CustomEvent('umkm:import-duplicate-decision', {
+          detail: { rowId: tr?.dataset.rowId || null, action: btn.dataset.action || btn.textContent.trim() }
+        }));
+      });
+
+      document.getElementById('btn-download-errors')?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('umkm:import-download-errors'));
+      });
+
+      document.getElementById('btn-cancel-import')?.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        document.getElementById('import-filename').textContent = 'Impor file: belum ada file dipilih';
+        document.getElementById('import-status-tag').textContent = 'Menunggu file';
+        window.dispatchEvent(new CustomEvent('umkm:import-cancel'));
+      });
+
+      document.getElementById('btn-confirm-import')?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('umkm:import-confirm', {
+          detail: {
+            template_id: document.getElementById('tpl').value,
+            sheet: document.getElementById('sheet').value,
+            date_format: document.getElementById('fmt-tgl').value,
+            number_format: document.getElementById('fmt-angka').value,
+            save_template: document.getElementById('simpan-tpl').checked
+          }
+        }));
+      });
+    })();
+  </script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
