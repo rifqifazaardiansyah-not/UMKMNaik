@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 
 // Routes
 import authRoutes from './routes/auth.js';
+import businessRoutes from './routes/businesses.js';
 import dashboardRoutes from './routes/dashboard.js';
 import transactionRoutes from './routes/transactions.js';
 import productRoutes from './routes/products.js';
@@ -69,6 +70,7 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/businesses', businessRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/produk', productRoutes);

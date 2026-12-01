@@ -9,21 +9,54 @@ import api from './api.js';
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('🚀 UMKMNaik App Initialized');
   
+  // Get current page
+  const page = document.body.dataset.page;
+  console.log('📄 Current page:', page);
+  
+  // Check authentication for protected pages
+  const publicPages = ['login', 'masuk', 'register', 'daftar', 'reset-password', 'lupa-password'];
+  const isPublicPage = publicPages.includes(page);
+  
   // Check if user is logged in
   const user = JSON.parse(localStorage.getItem('user') || 'null');
   const businessId = localStorage.getItem('business_id');
   
+  if (!isPublicPage && !user) {
+    // Redirect to login if not authenticated
+    console.log('⚠️ Not authenticated, redirecting to login...');
+    window.location.href = '/masuk';
+    return;
+  }
+  
   if (user) {
     console.log('✅ User logged in:', user.name);
+    
+    // For dashboard and other main pages (not onboarding), suggest onboarding if no business
+    const businessRequiredPages = ['dashboard', 'transaksi', 'produk', 'stok', 'kontak', 'piutang', 'laporan', 'insight', 'konten'];
+    
     if (businessId) {
       api.setBusinessId(businessId);
       console.log('✅ Business ID set:', businessId);
+      
+      // Update business info in sidebar
+      const currentBusiness = JSON.parse(localStorage.getItem('current_business') || 'null');
+      if (currentBusiness && window.UMKMUp) {
+        window.UMKMUp.setBusinessInfo(
+          currentBusiness.name,
+          `${currentBusiness.location || 'Lokasi'}`,
+          'Usaha Aktif'
+        );
+      }
+    } else if (businessRequiredPages.includes(page)) {
+      // User logged in but no business - show notice but allow access
+      console.log('⚠️ No business selected. User can still access pages but with limited functionality.');
+      
+      // Show a notice to user
+      if (window.UMKMUp && window.UMKMUp.showToast) {
+        window.UMKMUp.showToast('Anda belum mengisi profil usaha. Beberapa fitur mungkin terbatas.');
+      }
     }
   }
-  
-  // Get current page
-  const page = document.body.dataset.page;
-  console.log('📄 Current page:', page);
   
   // Load page-specific logic
   switch(page) {
@@ -105,6 +138,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 function initLoginPage() {
   console.log('📝 Init Login Page');
   
+  // Check if already logged in
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (user) {
+    console.log('User already logged in, redirecting...');
+    window.location.href = '/';
+    return;
+  }
+  
   const form = document.querySelector('form');
   const alertEl = document.querySelector('[data-bind="auth-alert"]');
   
@@ -126,13 +167,22 @@ function initLoginPage() {
       
       const result = await api.login(email, password);
       
+      console.log('✅ Login result:', result);
+      
       showAlert(alertEl, 'Login berhasil! Redirecting...', 'success');
       
-      // Redirect based on setup status
-      setTimeout(() => {
-        // TODO: Check if business exists, if not redirect to onboarding
-        window.location.href = '../index.html';
-      }, 1000);
+      // Check if user has business
+      if (!result.businesses || result.businesses.length === 0) {
+        // Redirect to onboarding
+        setTimeout(() => {
+          window.location.href = '/onboarding';
+        }, 500);
+      } else {
+        // Redirect to dashboard
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 500);
+      }
       
     } catch (error) {
       console.error('Login error:', error);
@@ -147,6 +197,14 @@ function initLoginPage() {
 function initRegisterPage() {
   console.log('📝 Init Register Page');
   
+  // Check if already logged in
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (user) {
+    console.log('User already logged in, redirecting...');
+    window.location.href = '/';
+    return;
+  }
+  
   const form = document.querySelector('form');
   const alertEl = document.querySelector('[data-bind="register-alert"]');
   
@@ -155,13 +213,19 @@ function initRegisterPage() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
-    const name = form.querySelector('[name="name"]')?.value;
+    const name = form.querySelector('[name="full_name"]')?.value;
     const email = form.querySelector('[name="email"]')?.value;
     const password = form.querySelector('[name="password"]')?.value;
-    const confirmPassword = form.querySelector('[name="confirm_password"]')?.value;
+    const confirmPassword = form.querySelector('[name="password_confirm"]')?.value;
+    const agreeTerms = form.querySelector('[name="agree_terms"]')?.checked;
     
     if (!name || !email || !password) {
       showAlert(alertEl, 'Semua field harus diisi', 'error');
+      return;
+    }
+    
+    if (!agreeTerms) {
+      showAlert(alertEl, 'Anda harus menyetujui syarat penggunaan', 'error');
       return;
     }
     
@@ -183,7 +247,7 @@ function initRegisterPage() {
       showAlert(alertEl, 'Registrasi berhasil! Silakan login.', 'success');
       
       setTimeout(() => {
-        window.location.href = 'masuk.html';
+        window.location.href = '/masuk';
       }, 1500);
       
     } catch (error) {
@@ -219,6 +283,53 @@ async function loadDashboard(period) {
     
     console.log('✅ Dashboard data:', data);
     
+    // Check if user has no business
+    if (data.no_business) {
+      // Show welcome state for users without business
+      updateElement('[data-bind="sales_amount"]', formatCurrency(0));
+      updateElement('[data-bind="expense_amount"]', formatCurrency(0));
+      updateElement('[data-bind="platform_fee_amount"]', formatCurrency(0));
+      updateElement('[data-bind="operating_surplus"]', formatCurrency(0));
+      
+      updateElement('[data-bind="period_label"]', 'Selamat Datang');
+      updateElement('#chart-period-tag', 'Belum ada data');
+      
+      // Show welcome message in transactions table
+      const tbody = document.querySelector('#dash-recent-body');
+      if (tbody) {
+        tbody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="4" style="text-align:center;padding:40px;">
+              <div style="margin-bottom:12px;">👋</div>
+              <div><b>Selamat datang di UMKMNaik!</b></div>
+              <div class="sub" style="margin-top:8px;">
+                Lengkapi profil usaha Anda di <a href="/onboarding" style="color:var(--primary);">halaman onboarding</a> 
+                atau mulai <a href="/transaksi" style="color:var(--primary);">catat transaksi</a> pertama Anda.
+              </div>
+            </td>
+          </tr>
+        `;
+      }
+      
+      // Show welcome in top products
+      const productsList = document.querySelector('#top-products-list');
+      if (productsList) {
+        productsList.innerHTML = `
+          <div style="text-align:center;padding:20px;color:var(--grey-600);">
+            Belum ada produk
+          </div>
+        `;
+      }
+      
+      // Show attention item
+      if (data.attention_items && data.attention_items.length > 0) {
+        updateAttentionItems(data.attention_items);
+      }
+      
+      return;
+    }
+    
+    // Normal dashboard with business data
     // Update KPIs
     updateElement('[data-bind="sales_amount"]', formatCurrency(data.sales_amount || 0));
     updateElement('[data-bind="expense_amount"]', formatCurrency(data.expense_amount || 0));
@@ -234,11 +345,21 @@ async function loadDashboard(period) {
     // Update transactions table
     if (data.recent_transactions && data.recent_transactions.length > 0) {
       updateRecentTransactions(data.recent_transactions);
+    } else {
+      const tbody = document.querySelector('#dash-recent-body');
+      if (tbody) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Belum ada transaksi.</td></tr>';
+      }
     }
     
     // Update top products
     if (data.top_products && data.top_products.length > 0) {
       updateTopProducts(data.top_products);
+    } else {
+      const list = document.querySelector('#top-products-list');
+      if (list) {
+        list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--grey-600);">Belum ada data produk</div>';
+      }
     }
     
     // Update attention items
@@ -359,7 +480,22 @@ async function loadTransactions() {
     if (!tbody) return;
     
     if (data.transactions.length === 0) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Belum ada transaksi.</td></tr>';
+      const businessId = localStorage.getItem('business_id');
+      if (!businessId) {
+        tbody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="5" style="text-align:center;padding:40px;">
+              <div style="margin-bottom:12px;">📝</div>
+              <div><b>Belum ada transaksi</b></div>
+              <div class="sub" style="margin-top:8px;">
+                Lengkapi profil usaha terlebih dahulu di <a href="/onboarding" style="color:var(--primary);">halaman onboarding</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Belum ada transaksi.</td></tr>';
+      }
       return;
     }
     
@@ -472,7 +608,22 @@ async function loadProducts() {
     if (!tbody) return;
     
     if (data.products.length === 0) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada produk.</td></tr>';
+      const businessId = localStorage.getItem('business_id');
+      if (!businessId) {
+        tbody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="6" style="text-align:center;padding:40px;">
+              <div style="margin-bottom:12px;">📦</div>
+              <div><b>Belum ada produk</b></div>
+              <div class="sub" style="margin-top:8px;">
+                Lengkapi profil usaha terlebih dahulu di <a href="/onboarding" style="color:var(--primary);">halaman onboarding</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada produk.</td></tr>';
+      }
       return;
     }
     
@@ -510,7 +661,22 @@ async function loadStock() {
     if (!tbody) return;
     
     if (data.stock_levels.length === 0) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Belum ada produk dengan pelacakan stok.</td></tr>';
+      const businessId = localStorage.getItem('business_id');
+      if (!businessId) {
+        tbody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="7" style="text-align:center;padding:40px;">
+              <div style="margin-bottom:12px;">📊</div>
+              <div><b>Belum ada data stok</b></div>
+              <div class="sub" style="margin-top:8px;">
+                Lengkapi profil usaha terlebih dahulu di <a href="/onboarding" style="color:var(--primary);">halaman onboarding</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Belum ada produk dengan pelacakan stok.</td></tr>';
+      }
       return;
     }
     
@@ -566,7 +732,18 @@ window.UMKMNaikApp = {
   formatCurrency,
   formatDate,
   updateElement,
-  showAlert
+  showAlert,
+  logout: async () => {
+    try {
+      await api.logout();
+      window.location.href = '/masuk';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Clear local storage anyway
+      localStorage.clear();
+      window.location.href = '/masuk';
+    }
+  }
 };
 
 // ============================================
@@ -656,16 +833,121 @@ function initPengaturanPage() {
 function initOnboardingPage() {
   console.log('🚀 Init Onboarding Page');
   
+  // Check if user is logged in
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) {
+    console.log('⚠️ Not logged in, redirecting to login...');
+    window.location.href = '/masuk';
+    return;
+  }
+  
   const form = document.querySelector('#onboarding-form');
+  const alertContainer = document.querySelector('.authwrap');
+  
   if (!form) return;
   
+  // Handle "Lewati" (skip) button click
+  const skipButton = form.querySelector('a.btn.ghost[href="/"]');
+  if (skipButton) {
+    skipButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      
+      // User wants to skip onboarding, go to dashboard without business
+      console.log('⏭️ Skipping onboarding...');
+      
+      // Show message
+      if (window.UMKMUp && window.UMKMUp.showToast) {
+        window.UMKMUp.showToast('Onboarding dilewati. Anda bisa mengisi profil usaha di Pengaturan nanti.');
+      }
+      
+      // Redirect to dashboard after short delay
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 500);
+    });
+  }
+  
+  // Handle form submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
-    // TODO: Create business via API
-    console.log('⚠️ Onboarding - API integration coming soon');
-    alert('Onboarding akan segera tersedia!');
+    const formData = new FormData(form);
+    const businessData = {
+      business_name: formData.get('business_name'),
+      category: formData.get('category'),
+      city: formData.get('city'),
+      description: formData.get('description'),
+      main_products: formData.get('main_products'),
+      target_customers: formData.get('target_customers'),
+      brand_tone: formData.get('brand_tone') || 'Santai dan ramah',
+      ai_auto_record: document.getElementById('o-auto')?.checked || false
+    };
+    
+    // Validate required field
+    if (!businessData.business_name || businessData.business_name.trim() === '') {
+      showOnboardingAlert('Nama usaha harus diisi', 'error', alertContainer);
+      return;
+    }
+    
+    try {
+      console.log('💾 Creating business:', businessData);
+      showOnboardingAlert('Menyimpan profil usaha...', 'info', alertContainer);
+      
+      const result = await api.createBusiness(businessData);
+      
+      console.log('✅ Business created:', result);
+      
+      // Store new business data
+      if (result.business) {
+        const newBusiness = result.business;
+        
+        // Set as current business
+        api.setBusinessId(newBusiness.id);
+        localStorage.setItem('current_business', JSON.stringify(newBusiness));
+        
+        // Add to businesses list
+        const businesses = JSON.parse(localStorage.getItem('businesses') || '[]');
+        businesses.push(newBusiness);
+        localStorage.setItem('businesses', JSON.stringify(businesses));
+      }
+      
+      showOnboardingAlert('Profil usaha berhasil disimpan! Redirecting...', 'success', alertContainer);
+      
+      // Show success toast
+      if (window.UMKMUp && window.UMKMUp.showToast) {
+        window.UMKMUp.showToast('Selamat datang di UMKMNaik! 🎉');
+      }
+      
+      // Redirect to dashboard
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 1500);
+      
+    } catch (error) {
+      console.error('Create business error:', error);
+      showOnboardingAlert(error.message || 'Gagal menyimpan profil usaha', 'error', alertContainer);
+    }
   });
+}
+
+function showOnboardingAlert(message, type = 'info', container) {
+  // Remove existing alerts
+  const existingAlert = container.querySelector('.onboarding-alert');
+  if (existingAlert) existingAlert.remove();
+  
+  // Create alert
+  const alert = document.createElement('div');
+  alert.className = `note ${type === 'error' ? 'warn' : 'info'} onboarding-alert`;
+  alert.style.cssText = 'margin: 10px auto; max-width: 980px;';
+  alert.textContent = message;
+  
+  // Insert at top of container
+  container.insertBefore(alert, container.firstChild);
+  
+  // Auto-remove after 5 seconds for non-error messages
+  if (type !== 'error') {
+    setTimeout(() => alert.remove(), 5000);
+  }
 }
 
 // ============================================

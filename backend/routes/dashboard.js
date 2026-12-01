@@ -8,8 +8,24 @@ router.get('/', async (req, res) => {
   try {
     const { business_id, period = 'month' } = req.query;
 
+    // If no business_id, return empty/welcome state
     if (!business_id) {
-      return res.status(400).json({ error: 'business_id required' });
+      return res.json({
+        period_label: 'Selamat datang',
+        sales_amount: 0,
+        expense_amount: 0,
+        platform_fee_amount: 0,
+        operating_surplus: 0,
+        sale_count: 0,
+        daily_series: [],
+        top_products: [],
+        recent_transactions: [],
+        attention_items: [{
+          type: 'info',
+          message: 'Lengkapi profil usaha Anda untuk mulai menggunakan fitur UMKMNaik'
+        }],
+        no_business: true
+      });
     }
 
     // Calculate date range based on period

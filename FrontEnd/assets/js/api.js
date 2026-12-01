@@ -52,8 +52,18 @@ class UMKMNaikAPI {
     });
     
     if (result.user) {
-      // TODO: Store token when implemented
+      // Store user data
       localStorage.setItem('user', JSON.stringify(result.user));
+      
+      // Store businesses
+      if (result.businesses && result.businesses.length > 0) {
+        localStorage.setItem('businesses', JSON.stringify(result.businesses));
+        
+        // Auto-select first business
+        const firstBusiness = result.businesses[0];
+        this.setBusinessId(firstBusiness.id);
+        localStorage.setItem('current_business', JSON.stringify(firstBusiness));
+      }
     }
     
     return result;
@@ -61,19 +71,66 @@ class UMKMNaikAPI {
 
   async logout() {
     const result = await this.fetch('/auth/logout', { method: 'POST' });
-    localStorage.clear();
+    
+    // Clear all local storage
+    localStorage.removeItem('user');
+    localStorage.removeItem('business_id');
+    localStorage.removeItem('businesses');
+    localStorage.removeItem('current_business');
+    this.token = null;
+    this.businessId = null;
+    
     return result;
+  }
+
+  // === BUSINESSES ===
+  async createBusiness(data) {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!user.id) throw new Error('User not logged in');
+    
+    return this.fetch('/businesses', {
+      method: 'POST',
+      body: JSON.stringify({
+        user_id: user.id,
+        ...data
+      })
+    });
+  }
+
+  async getBusinesses() {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!user.id) throw new Error('User not logged in');
+    
+    return this.fetch(`/businesses?user_id=${user.id}`);
+  }
+
+  async getBusinessDetail(businessId) {
+    return this.fetch(`/businesses/${businessId}`);
+  }
+
+  async updateBusiness(businessId, data) {
+    return this.fetch(`/businesses/${businessId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
   }
 
   // === DASHBOARD ===
   async getDashboard(period = 'month') {
-    if (!this.businessId) throw new Error('Business ID required');
-    return this.fetch(`/dashboard?business_id=${this.businessId}&period=${period}`);
+    // Allow dashboard call without business_id for welcome state
+    const params = new URLSearchParams({ period });
+    if (this.businessId) {
+      params.append('business_id', this.businessId);
+    }
+    return this.fetch(`/dashboard?${params}`);
   }
 
   // === TRANSACTIONS ===
   async getTransactions(filters = {}) {
-    if (!this.businessId) throw new Error('Business ID required');
+    if (!this.businessId) {
+      // Return empty state if no business
+      return { transactions: [] };
+    }
     
     const params = new URLSearchParams({
       business_id: this.businessId,
@@ -122,7 +179,10 @@ class UMKMNaikAPI {
 
   // === PRODUCTS ===
   async getProducts(filters = {}) {
-    if (!this.businessId) throw new Error('Business ID required');
+    if (!this.businessId) {
+      // Return empty state if no business
+      return { products: [] };
+    }
     
     const params = new URLSearchParams({
       business_id: this.businessId,
@@ -146,7 +206,10 @@ class UMKMNaikAPI {
 
   // === STOCK ===
   async getStock() {
-    if (!this.businessId) throw new Error('Business ID required');
+    if (!this.businessId) {
+      // Return empty state if no business
+      return { stock_levels: [] };
+    }
     return this.fetch(`/stok?business_id=${this.businessId}`);
   }
 

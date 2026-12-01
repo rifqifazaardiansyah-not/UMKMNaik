@@ -96,21 +96,28 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
+    // Get user's businesses
+    const { data: businesses } = await supabaseAdmin
+      .from('businesses')
+      .select('id, name, business_category_id, location, is_active')
+      .eq('owner_id', user.id)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+
     // Update last login
     await supabaseAdmin
       .from('users')
       .update({ last_login_at: new Date().toISOString() })
       .eq('id', user.id);
 
-    // TODO: Generate JWT token or use Supabase Auth
-    // Untuk sekarang, return user data saja
     res.json({
       message: 'Login successful',
       user: {
         id: user.id,
         name: user.name,
         email: user.email
-      }
+      },
+      businesses: businesses || []
     });
   } catch (error) {
     console.error('Login error:', error);

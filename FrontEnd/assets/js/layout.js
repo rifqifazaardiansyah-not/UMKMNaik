@@ -111,10 +111,10 @@
             <span>Onboarding Usaha</span>
           </span>
         </a>
-        <a class="nav-item" href="/masuk" style="color:var(--coral-red-dark);">
+        <a class="nav-item" href="#" onclick="event.preventDefault(); window.UMKMNaikApp?.logout();" style="color:var(--coral-red-dark);">
           <span class="nav-item-left">
             <svg style="color:var(--coral-red-dark)" fill="currentColor" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-            <span>Keluar / Masuk</span>
+            <span>Keluar</span>
           </span>
         </a>
       </div>
