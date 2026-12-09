@@ -6,34 +6,24 @@
    ========================================================================== */
 
 (function () {
-  function initSidebarSmoothScroll(sidebarEl) {
-    if (!sidebarEl || sidebarEl.dataset.smoothScrollBound) return;
-    sidebarEl.dataset.smoothScrollBound = 'true';
-
-    function updatePreventAttr() {
-      const canScroll = sidebarEl.scrollHeight > sidebarEl.clientHeight + 1;
-      if (canScroll) {
-        sidebarEl.setAttribute('data-lenis-prevent', '');
-        sidebarEl.setAttribute('data-lenis-prevent-wheel', '');
-        sidebarEl.setAttribute('data-lenis-prevent-touch', '');
-      } else {
-        sidebarEl.removeAttribute('data-lenis-prevent');
-        sidebarEl.removeAttribute('data-lenis-prevent-wheel');
-        sidebarEl.removeAttribute('data-lenis-prevent-touch');
-      }
+  function syncLenisPreventAttr(el, includeTouch = false) {
+    if (!el) return false;
+    const canScroll = el.scrollHeight > el.clientHeight + 1;
+    if (canScroll) {
+      el.setAttribute('data-lenis-prevent', '');
+      el.setAttribute('data-lenis-prevent-wheel', '');
+      if (includeTouch) el.setAttribute('data-lenis-prevent-touch', '');
+    } else {
+      el.removeAttribute('data-lenis-prevent');
+      el.removeAttribute('data-lenis-prevent-wheel');
+      if (includeTouch) el.removeAttribute('data-lenis-prevent-touch');
     }
+    return canScroll;
+  }
 
-    updatePreventAttr();
-    window.addEventListener('load', updatePreventAttr);
-    window.addEventListener('resize', updatePreventAttr);
-
-    const activeNav = sidebarEl.querySelector('.nav-item.active');
-    if (activeNav) {
-      activeNav.scrollIntoView({ block: 'nearest' });
-    }
-
-    let targetScroll = sidebarEl.scrollTop;
-    let currentScroll = sidebarEl.scrollTop;
+  function createSmoothScrollController(el) {
+    let targetScroll = el.scrollTop;
+    let currentScroll = el.scrollTop;
     let isAnimating = false;
     let lastWheelTime = 0;
     let lastTime = performance.now();
@@ -42,17 +32,20 @@
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      targetScroll = Math.max(0, Math.min(maxScroll, targetScroll));
+
       const diff = targetScroll - currentScroll;
       if (Math.abs(diff) < 0.2) {
         currentScroll = targetScroll;
-        sidebarEl.scrollTop = currentScroll;
+        el.scrollTop = currentScroll;
         isAnimating = false;
         return;
       }
 
       const factor = 1 - Math.exp(-10.5 * dt);
       currentScroll += diff * factor;
-      sidebarEl.scrollTop = currentScroll;
+      el.scrollTop = currentScroll;
 
       requestAnimationFrame(step);
     }
@@ -65,12 +58,24 @@
       }
     }
 
-    sidebarEl.addEventListener(
-      'wheel',
-      (e) => {
-        updatePreventAttr();
-        const maxScroll = sidebarEl.scrollHeight - sidebarEl.clientHeight;
-        if (maxScroll <= 1) return;
+    el.addEventListener(
+      'scroll',
+      () => {
+        const recentWheel = performance.now() - lastWheelTime < 250;
+        const deltaFromAnimated = Math.abs(el.scrollTop - currentScroll);
+        if (!isAnimating || (!recentWheel && deltaFromAnimated > 4)) {
+          currentScroll = el.scrollTop;
+          targetScroll = el.scrollTop;
+          isAnimating = false;
+        }
+      },
+      { passive: true }
+    );
+
+    return {
+      handleWheel(e) {
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (maxScroll <= 1) return false;
 
         e.preventDefault();
         e.stopPropagation();
@@ -79,29 +84,97 @@
 
         let delta = e.deltaY;
         if (e.deltaMode === 1) delta *= 16;
-        else if (e.deltaMode === 2) delta *= sidebarEl.clientHeight;
+        else if (e.deltaMode === 2) delta *= el.clientHeight;
+
+        if (!isAnimating) {
+          currentScroll = el.scrollTop;
+          targetScroll = el.scrollTop;
+        }
 
         targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + delta * 1.3));
         startAnimation();
+        return true;
+      }
+    };
+  }
+
+  function initSidebarSmoothScroll(sidebarEl) {
+    if (!sidebarEl || sidebarEl.dataset.smoothScrollBound) return;
+    sidebarEl.dataset.smoothScrollBound = 'true';
+
+    const updatePreventAttr = () => syncLenisPreventAttr(sidebarEl, true);
+    updatePreventAttr();
+    window.addEventListener('load', updatePreventAttr);
+    window.addEventListener('resize', updatePreventAttr);
+
+    const activeNav = sidebarEl.querySelector('.nav-item.active');
+    if (activeNav) {
+      activeNav.scrollIntoView({ block: 'nearest' });
+    }
+
+    const controller = createSmoothScrollController(sidebarEl);
+
+    sidebarEl.addEventListener(
+      'wheel',
+      (e) => {
+        updatePreventAttr();
+        controller.handleWheel(e);
       },
       { passive: false }
     );
+  }
 
-    sidebarEl.addEventListener(
-      'scroll',
-      () => {
-        const recentWheel = performance.now() - lastWheelTime < 250;
-        const deltaFromAnimated = Math.abs(sidebarEl.scrollTop - currentScroll);
-        if (!isAnimating || (!recentWheel && deltaFromAnimated > 4)) {
-          currentScroll = sidebarEl.scrollTop;
-          targetScroll = sidebarEl.scrollTop;
+  function syncTableLenisAttrs() {
+    document.querySelectorAll('.tw').forEach((tw) => syncLenisPreventAttr(tw, false));
+  }
+
+  function initTableSmoothScroll() {
+    if (document.documentElement.dataset.umkmTableScrollBound) return;
+    document.documentElement.dataset.umkmTableScrollBound = 'true';
+
+    const controllers = new WeakMap();
+
+    syncTableLenisAttrs();
+    window.addEventListener('load', syncTableLenisAttrs);
+    window.addEventListener('resize', syncTableLenisAttrs);
+
+    document.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.ctrlKey) return;
+
+        const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
+        const tw = targetEl?.closest?.('.tw');
+        if (!tw) return;
+
+        const canScrollY = syncLenisPreventAttr(tw, false);
+        const canScrollX = tw.scrollWidth > tw.clientWidth + 1;
+        if (!canScrollY && !canScrollX) return;
+
+        // Allow native horizontal scrolling on wide tables without Lenis intercepting
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && e.deltaY !== 0)) {
+          if (canScrollX) {
+            e.stopPropagation();
+          }
+          return;
         }
+
+        if (!canScrollY || e.deltaY === 0) return;
+
+        let controller = controllers.get(tw);
+        if (!controller) {
+          controller = createSmoothScrollController(tw);
+          controllers.set(tw, controller);
+        }
+
+        controller.handleWheel(e);
       },
-      { passive: true }
+      { passive: false }
     );
   }
 
   window.refreshUMKMAnimations = function () {
+    syncTableLenisAttrs();
     if (typeof gsap === 'undefined') return;
     if (typeof ScrollTrigger !== 'undefined') {
       gsap.registerPlugin(ScrollTrigger);
@@ -285,6 +358,7 @@
   };
 
   function boot() {
+    initTableSmoothScroll();
     initLenisAndGSAP();
     if (window.MotionLib) {
       window.initMotionAnimations();
