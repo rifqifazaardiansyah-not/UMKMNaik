@@ -4,6 +4,7 @@
  */
 
 import api from './api.js';
+import { DEFAULT_PAGE_SIZE, renderPagination } from './pagination.js';
 
 // State
 let currentFilters = {
@@ -14,7 +15,7 @@ let currentFilters = {
   q: ''
 };
 let currentPage = 1;
-const pageLimit = 50;
+const pageLimit = DEFAULT_PAGE_SIZE;
 
 // Transaction items (for multi-item support)
 let transactionItems = [];
@@ -86,17 +87,7 @@ function setupFilterListeners() {
 }
 
 function setupPaginationListeners() {
-  document.getElementById('tx-prev').addEventListener('click', () => {
-    if (currentPage > 1) {
-      currentPage--;
-      loadTransactions();
-    }
-  });
-  
-  document.getElementById('tx-next').addEventListener('click', () => {
-    currentPage++;
-    loadTransactions();
-  });
+  // Handled dynamically by renderPagination in renderTransactions
 }
 
 // ============================================
@@ -200,6 +191,9 @@ async function loadTransactions() {
 function renderTransactions(data) {
   const tbody = document.querySelector('#tx-tbody');
   if (!tbody) return;
+
+  const countEl = document.getElementById('tx-count-label');
+  const controlsEl = document.getElementById('tx-pagination');
   
   if (!data.transactions || data.transactions.length === 0) {
     const businessId = localStorage.getItem('business_id');
@@ -219,9 +213,7 @@ function renderTransactions(data) {
       tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada transaksi.</td></tr>';
     }
     
-    document.getElementById('tx-count-label').textContent = 'Menampilkan 0 transaksi';
-    document.getElementById('tx-prev').disabled = true;
-    document.getElementById('tx-next').disabled = true;
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, pageSize: pageLimit, itemLabel: 'transaksi' });
     return;
   }
   
@@ -240,11 +232,22 @@ function renderTransactions(data) {
   `).join('');
   
   // Update pagination
-  document.getElementById('tx-count-label').textContent = 
-    `Menampilkan ${data.transactions.length} dari ${data.total || 0} transaksi (Hal. ${currentPage})`;
-  
-  document.getElementById('tx-prev').disabled = currentPage === 1;
-  document.getElementById('tx-next').disabled = currentPage >= (data.total_pages || 1);
+  const totalItems = Number(data.total ?? data.transactions.length);
+  const totalPages = Math.max(1, Number(data.total_pages) || Math.ceil(totalItems / pageLimit));
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: currentPage,
+    totalPages,
+    totalItems,
+    pageSize: pageLimit,
+    itemLabel: 'transaksi',
+    onPageChange: (nextPage) => {
+      currentPage = nextPage;
+      loadTransactions();
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 function getSourceName(sourceId) {

@@ -48,10 +48,12 @@ router.get('/', async (req, res) => {
     }
 
     // Pagination
-    const offset = (page - 1) * limit;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 50);
+    const offset = (pageNum - 1) * limitNum;
     query = query
       .order('transaction_date', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .range(offset, offset + limitNum - 1);
 
     const { data, error, count } = await query;
 
@@ -63,9 +65,9 @@ router.get('/', async (req, res) => {
     res.json({
       transactions: data,
       total: count,
-      page: parseInt(page),
-      limit: parseInt(limit),
-      total_pages: Math.ceil(count / limit)
+      page: pageNum,
+      limit: limitNum,
+      total_pages: Math.ceil(count / limitNum)
     });
   } catch (error) {
     console.error('Transactions error:', error);

@@ -169,8 +169,12 @@
         lerp: 0.14,
         smoothWheel: true,
         wheelMultiplier: 1.3,
-        prevent: (node) =>
-          Boolean(node && node.closest && node.closest('[data-lenis-prevent]'))
+        prevent: (node) => {
+          if (!node || !node.closest) return false;
+          if (node.closest('[data-lenis-prevent]')) return true;
+          const tw = node.closest('.tw');
+          return Boolean(tw && tw.scrollHeight > tw.clientHeight + 1);
+        }
       });
       window.umkmLenis = lenis;
 

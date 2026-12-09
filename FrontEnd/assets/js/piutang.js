@@ -4,6 +4,7 @@
  */
 
 import api from './api.js';
+import { DEFAULT_PAGE_SIZE, paginateItems, renderPagination } from './pagination.js';
 
 // State
 let currentDirection = 'receivable'; // 'receivable' or 'payable'
@@ -12,6 +13,8 @@ let currentFilters = {
   status: 'all'
 };
 let selectedTransaction = null;
+let allReceivables = [];
+let currentPage = 1;
 
 // Initialize
 export function initPiutangPage() {
@@ -43,6 +46,7 @@ function setupDirectionToggle() {
         colHeader.textContent = currentDirection === 'receivable' ? 'Pelanggan' : 'Pemasok';
       }
       
+      currentPage = 1;
       loadReceivables();
     });
   });
@@ -54,11 +58,13 @@ function setupDirectionToggle() {
 function setupFilterListeners() {
   document.getElementById('pf-kontak').addEventListener('change', (e) => {
     currentFilters.contact_id = e.target.value;
+    currentPage = 1;
     loadReceivables();
   });
   
   document.getElementById('pf-status').addEventListener('change', (e) => {
     currentFilters.status = e.target.value;
+    currentPage = 1;
     loadReceivables();
   });
 }
@@ -94,7 +100,8 @@ async function loadReceivables() {
     console.log('✅ Receivables loaded:', data);
     
     renderSummary(data.summary);
-    renderReceivables(data.receivables);
+    allReceivables = data.receivables || [];
+    renderReceivables(allReceivables);
     
   } catch (error) {
     console.error('Load receivables error:', error);
@@ -124,14 +131,22 @@ function renderSummary(summary) {
 function renderReceivables(receivables) {
   const tbody = document.getElementById('piutang-tbody');
   if (!tbody) return;
+
+  const countEl = document.getElementById('piutang-count-label');
+  const controlsEl = document.getElementById('piutang-pagination');
+  const list = receivables || [];
   
-  if (!receivables || receivables.length === 0) {
+  if (list.length === 0) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="8">Belum ada data ${currentDirection === 'receivable' ? 'piutang' : 'utang'}.</td></tr>`;
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'transaksi' });
     return;
   }
+
+  const paged = paginateItems(list, currentPage, DEFAULT_PAGE_SIZE);
+  currentPage = paged.page;
   
-  tbody.innerHTML = receivables.map(item => `
-    <tr data-id="${item.transaction_id}" onclick="window.piutangPage.selectTransaction('${item.transaction_id}')" style="cursor:pointer;">
+  tbody.innerHTML = paged.pageItems.map(item => `
+    <tr data-id="${item.transaction_id}" class="${selectedTransaction?.transaction_id === item.transaction_id ? 'selected' : ''}" onclick="window.piutangPage.selectTransaction('${item.transaction_id}')" style="cursor:pointer;">
       <td>${item.contact_name || '-'}</td>
       <td>
         <div>${formatDate(item.transaction_date)}</div>
@@ -151,6 +166,21 @@ function renderReceivables(receivables) {
       </td>
     </tr>
   `).join('');
+
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: paged.page,
+    totalPages: paged.totalPages,
+    totalItems: paged.totalItems,
+    pageSize: DEFAULT_PAGE_SIZE,
+    itemLabel: 'transaksi',
+    onPageChange: (nextPage) => {
+      currentPage = nextPage;
+      renderReceivables(allReceivables);
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 // ============================================

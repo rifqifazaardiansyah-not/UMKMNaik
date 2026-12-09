@@ -4,11 +4,13 @@
  */
 
 import api from './api.js';
+import { DEFAULT_PAGE_SIZE, paginateItems, renderPagination } from './pagination.js';
 
 // State
 let products = [];
 let categories = [];
 let editingProductId = null;
+let currentPage = 1;
 
 // Initialize
 export function initProdukPage() {
@@ -100,16 +102,44 @@ function renderCategoryOptions() {
   formSelect.innerHTML = formOptions;
 }
 
+function getFilteredProducts() {
+  const searchText = document.getElementById('p-cari')?.value.trim().toLowerCase() || '';
+  const categoryId = document.getElementById('p-kat')?.value || 'all';
+
+  return products.filter(prod => {
+    const nameMatch = (prod.name || '').toLowerCase().includes(searchText);
+    const skuMatch = (prod.sku || '').toLowerCase().includes(searchText);
+    const matchSearch = !searchText || nameMatch || skuMatch;
+    const matchCategory = categoryId === 'all' || String(prod.product_category_id || '') === categoryId;
+    return matchSearch && matchCategory;
+  });
+}
+
 function renderProducts() {
   const tbody = document.getElementById('prod-tbody');
   if (!tbody) return;
-  
+  tbody.dataset.paginated = '1';
+
+  const countEl = document.getElementById('prod-count-label');
+  const controlsEl = document.getElementById('prod-pagination');
+  const filtered = getFilteredProducts();
+
   if (products.length === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada produk. Klik "Tambah produk" untuk mulai.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'produk' });
     return;
   }
-  
-  tbody.innerHTML = products.map(prod => {
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Tidak ada produk yang cocok dengan pencarian atau kategori.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'produk' });
+    return;
+  }
+
+  const paged = paginateItems(filtered, currentPage, DEFAULT_PAGE_SIZE);
+  currentPage = paged.page;
+
+  tbody.innerHTML = paged.pageItems.map(prod => {
     const categoryName = categories.find(c => c.id === prod.product_category_id)?.name || '-';
     const sellingPrice = parseFloat(prod.selling_price || 0);
     const costPrice = parseFloat(prod.cost_price || 0);
@@ -122,7 +152,7 @@ function renderProducts() {
       : '<span class="tag">Tidak dilacak</span>';
     
     return `
-      <tr data-id="${prod.id}" data-cat="${prod.product_category_id || ''}" onclick="window.editProduct('${prod.id}')">
+      <tr data-id="${prod.id}" data-cat="${prod.product_category_id || ''}" onclick="window.editProduct('${prod.id}')" style="cursor:pointer;">
         <td>
           <strong>${prod.name}</strong>
           ${prod.product_kind === 'service' ? '<span class="tag">Jasa</span>' : ''}
@@ -136,6 +166,21 @@ function renderProducts() {
       </tr>
     `;
   }).join('');
+
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: paged.page,
+    totalPages: paged.totalPages,
+    totalItems: paged.totalItems,
+    pageSize: DEFAULT_PAGE_SIZE,
+    itemLabel: 'produk',
+    onPageChange: (nextPage) => {
+      currentPage = nextPage;
+      renderProducts();
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 function checkHPPWarning() {
@@ -156,21 +201,8 @@ function checkHPPWarning() {
 // FILTER
 // ============================================
 function filterProducts() {
-  const searchText = document.getElementById('p-cari')?.value.toLowerCase() || '';
-  const categoryId = document.getElementById('p-kat')?.value || 'all';
-  
-  const tbody = document.getElementById('prod-tbody');
-  const rows = tbody?.querySelectorAll('tr:not(.empty-row)') || [];
-  
-  rows.forEach(row => {
-    const name = row.querySelector('td:first-child')?.textContent.toLowerCase() || '';
-    const rowCat = row.dataset.cat || '';
-    
-    const matchSearch = !searchText || name.includes(searchText);
-    const matchCategory = categoryId === 'all' || rowCat === categoryId;
-    
-    row.style.display = matchSearch && matchCategory ? '' : 'none';
-  });
+  currentPage = 1;
+  renderProducts();
 }
 
 // ============================================
