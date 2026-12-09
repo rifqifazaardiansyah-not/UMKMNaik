@@ -6,6 +6,8 @@
    ========================================================================== */
 
 (function () {
+  const SCROLLABLE_CONTAINER_SELECTOR = '.tw, .chat';
+
   function syncLenisPreventAttr(el, includeTouch = false) {
     if (!el) return false;
     const canScroll = el.scrollHeight > el.clientHeight + 1;
@@ -24,6 +26,7 @@
   function createSmoothScrollController(el) {
     let targetScroll = el.scrollTop;
     let currentScroll = el.scrollTop;
+    let lastScrollHeight = el.scrollHeight;
     let isAnimating = false;
     let lastWheelTime = 0;
     let lastTime = performance.now();
@@ -63,7 +66,11 @@
       () => {
         const recentWheel = performance.now() - lastWheelTime < 250;
         const deltaFromAnimated = Math.abs(el.scrollTop - currentScroll);
-        if (!isAnimating || (!recentWheel && deltaFromAnimated > 4)) {
+        const heightChanged = el.scrollHeight !== lastScrollHeight;
+        if (heightChanged) {
+          lastScrollHeight = el.scrollHeight;
+        }
+        if (!isAnimating || heightChanged || (!recentWheel && deltaFromAnimated > 4)) {
           currentScroll = el.scrollTop;
           targetScroll = el.scrollTop;
           isAnimating = false;
@@ -81,6 +88,7 @@
         e.stopPropagation();
 
         lastWheelTime = performance.now();
+        lastScrollHeight = el.scrollHeight;
 
         let delta = e.deltaY;
         if (e.deltaMode === 1) delta *= 16;
@@ -124,19 +132,19 @@
     );
   }
 
-  function syncTableLenisAttrs() {
-    document.querySelectorAll('.tw').forEach((tw) => syncLenisPreventAttr(tw, false));
+  function syncContainerLenisAttrs() {
+    document.querySelectorAll(SCROLLABLE_CONTAINER_SELECTOR).forEach((el) => syncLenisPreventAttr(el, false));
   }
 
-  function initTableSmoothScroll() {
-    if (document.documentElement.dataset.umkmTableScrollBound) return;
-    document.documentElement.dataset.umkmTableScrollBound = 'true';
+  function initContainerSmoothScroll() {
+    if (document.documentElement.dataset.umkmContainerScrollBound) return;
+    document.documentElement.dataset.umkmContainerScrollBound = 'true';
 
     const controllers = new WeakMap();
 
-    syncTableLenisAttrs();
-    window.addEventListener('load', syncTableLenisAttrs);
-    window.addEventListener('resize', syncTableLenisAttrs);
+    syncContainerLenisAttrs();
+    window.addEventListener('load', syncContainerLenisAttrs);
+    window.addEventListener('resize', syncContainerLenisAttrs);
 
     document.addEventListener(
       'wheel',
@@ -144,14 +152,14 @@
         if (e.ctrlKey) return;
 
         const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
-        const tw = targetEl?.closest?.('.tw');
-        if (!tw) return;
+        const container = targetEl?.closest?.(SCROLLABLE_CONTAINER_SELECTOR);
+        if (!container) return;
 
-        const canScrollY = syncLenisPreventAttr(tw, false);
-        const canScrollX = tw.scrollWidth > tw.clientWidth + 1;
+        const canScrollY = syncLenisPreventAttr(container, false);
+        const canScrollX = container.scrollWidth > container.clientWidth + 1;
         if (!canScrollY && !canScrollX) return;
 
-        // Allow native horizontal scrolling on wide tables without Lenis intercepting
+        // Allow native horizontal scrolling on wide containers without Lenis intercepting
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && e.deltaY !== 0)) {
           if (canScrollX) {
             e.stopPropagation();
@@ -161,10 +169,10 @@
 
         if (!canScrollY || e.deltaY === 0) return;
 
-        let controller = controllers.get(tw);
+        let controller = controllers.get(container);
         if (!controller) {
-          controller = createSmoothScrollController(tw);
-          controllers.set(tw, controller);
+          controller = createSmoothScrollController(container);
+          controllers.set(container, controller);
         }
 
         controller.handleWheel(e);
@@ -174,7 +182,7 @@
   }
 
   window.refreshUMKMAnimations = function () {
-    syncTableLenisAttrs();
+    syncContainerLenisAttrs();
     if (typeof gsap === 'undefined') return;
     if (typeof ScrollTrigger !== 'undefined') {
       gsap.registerPlugin(ScrollTrigger);
@@ -245,8 +253,8 @@
         prevent: (node) => {
           if (!node || !node.closest) return false;
           if (node.closest('[data-lenis-prevent]')) return true;
-          const tw = node.closest('.tw');
-          return Boolean(tw && tw.scrollHeight > tw.clientHeight + 1);
+          const container = node.closest(SCROLLABLE_CONTAINER_SELECTOR);
+          return Boolean(container && container.scrollHeight > container.clientHeight + 1);
         }
       });
       window.umkmLenis = lenis;
@@ -358,7 +366,7 @@
   };
 
   function boot() {
-    initTableSmoothScroll();
+    initContainerSmoothScroll();
     initLenisAndGSAP();
     if (window.MotionLib) {
       window.initMotionAnimations();

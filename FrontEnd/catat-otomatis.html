@@ -148,6 +148,11 @@
         }
       }
 
+      function hideStatus() {
+        voiceStatus.style.display = 'none';
+        voiceTimerEl.style.display = 'none';
+      }
+
       function stopListening(silent = false) {
         isListening = false;
         micBtn.classList.remove('recording');
@@ -155,12 +160,12 @@
         if (recognition) {
           try { recognition.stop(); } catch (_) {}
         }
-        if (!silent) {
-          if (finalTranscript.trim() || input.value.trim()) {
-            setStatus('info', 'Transkrip suara selesai. Periksa teks lalu klik Kirim.', false);
-          } else {
-            voiceStatus.style.display = 'none';
-          }
+        if (silent) {
+          hideStatus();
+        } else if (finalTranscript.trim() || input.value.trim()) {
+          setStatus('info', 'Transkrip suara selesai. Periksa teks lalu klik Kirim.', false);
+        } else {
+          hideStatus();
         }
       }
 
@@ -186,6 +191,7 @@
         };
 
         rec.onresult = (event) => {
+          if (!isListening) return;
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const transcript = event.results[i][0].transcript;
@@ -200,7 +206,9 @@
         };
 
         rec.onerror = (event) => {
+          const wasListening = isListening;
           stopListening(true);
+          if (!wasListening && event.error === 'aborted') return;
           const errMap = {
             'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon pada pengaturan browser (http://localhost atau HTTPS).',
             'service-not-allowed': 'Layanan pengenalan suara diblokir. Buka halaman melalui http://localhost atau HTTPS.',
@@ -221,6 +229,8 @@
             stopTimer();
             if (input.value.trim()) {
               setStatus('info', 'Transkrip suara siap. Edit bila perlu lalu klik Kirim.', false);
+            } else {
+              hideStatus();
             }
           }
         };
@@ -265,11 +275,16 @@
         if (isListening) stopListening(true);
         const text = input.value.trim();
         if (!text) return;
+        hideStatus();
+        const durationSec = elapsedSec;
+        baseText = '';
+        finalTranscript = '';
+        elapsedSec = 0;
         document.dispatchEvent(new CustomEvent('umkm:ai-message-submit', {
           detail: {
             message: text,
-            autoConfirm: document.getElementById('auto-confirm-chk').checked,
-            durationSec: elapsedSec
+            autoConfirm: document.getElementById('auto-confirm-chk')?.checked || false,
+            durationSec
           }
         }));
       });
