@@ -233,16 +233,17 @@ body {
   color: var(--text-muted);
 }
 
-.nav-item:hover {
+.nav-item:not(.active):hover {
   background: var(--ice-soft);
   color: var(--navy);
 }
 
-.nav-item:hover svg {
+.nav-item:not(.active):hover svg {
   color: var(--royal);
 }
 
-.nav-item.active {
+.nav-item.active,
+.nav-item.active:hover {
   background: var(--ice-blue);
   color: var(--navy);
   font-weight: 700;
@@ -645,12 +646,18 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.seg button:hover, .seg span:hover {
+.seg button:not(.on):hover,
+.seg span:not(.on):hover {
   background: var(--ice-soft);
   color: var(--navy);
 }
 
-.seg .on {
+.seg .on,
+.seg .on:hover,
+.seg button.on,
+.seg button.on:hover,
+.seg span.on,
+.seg span.on:hover {
   background: var(--navy);
   color: #ffffff !important;
   font-weight: 600;
