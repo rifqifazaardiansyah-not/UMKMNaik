@@ -5,11 +5,13 @@
  */
 
 import api from './api.js';
+import { DEFAULT_PAGE_SIZE, paginateItems, renderPagination } from './pagination.js';
 
 // State
 let contacts = [];
 let selectedContactId = null;
 let contactTransactions = [];
+let currentPage = 1;
 
 // Initialize
 export function initKontakPage() {
@@ -112,26 +114,60 @@ async function loadContactTransactions(contactId) {
 // ============================================
 // RENDER
 // ============================================
+function getContactTypeBadge(contact) {
+  return contact.contact_type === 'customer' ? 'Pelanggan'
+    : contact.contact_type === 'supplier' ? 'Pemasok'
+    : 'Keduanya';
+}
+
+function getFilteredContacts() {
+  const activeTab = document.querySelector('#kontak-seg button.on')?.dataset.type || 'all';
+  const searchText = document.getElementById('k-cari')?.value.trim().toLowerCase() || '';
+
+  return contacts.filter(contact => {
+    const typeBadge = getContactTypeBadge(contact);
+    const name = (contact.name || '').toLowerCase();
+    const phone = (contact.phone || '').toLowerCase();
+
+    const matchType = activeTab === 'all' || typeBadge === activeTab;
+    const matchSearch = !searchText || name.includes(searchText) || phone.includes(searchText);
+    return matchType && matchSearch;
+  });
+}
+
 function renderContacts() {
   const tbody = document.getElementById('kontak-tbody');
   if (!tbody) return;
+  tbody.dataset.paginated = '1';
+
+  const countEl = document.getElementById('kontak-count-label');
+  const controlsEl = document.getElementById('kontak-pagination');
+  const filtered = getFilteredContacts();
   
   if (contacts.length === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Belum ada kontak. Klik "Tambah kontak" untuk mulai.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'kontak' });
     return;
   }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Tidak ada kontak yang cocok dengan filter.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'kontak' });
+    return;
+  }
+
+  const paged = paginateItems(filtered, currentPage, DEFAULT_PAGE_SIZE);
+  currentPage = paged.page;
   
-  tbody.innerHTML = contacts.map(contact => {
-    const typeBadge = contact.contact_type === 'customer' ? 'Pelanggan' 
-                    : contact.contact_type === 'supplier' ? 'Pemasok' 
-                    : 'Keduanya';
+  tbody.innerHTML = paged.pageItems.map(contact => {
+    const typeBadge = getContactTypeBadge(contact);
     
     const balance = parseFloat(contact.balance || 0);
     const balanceText = balance !== 0 ? formatCurrency(Math.abs(balance)) : '-';
     const balanceClass = balance > 0 ? 'text-green-600' : balance < 0 ? 'text-red-600' : '';
     
     return `
-      <tr data-id="${contact.id}" data-type="${typeBadge}" data-name="${contact.name.toLowerCase()}" data-phone="${contact.phone || ''}" onclick="window.selectContact('${contact.id}')">
+      <tr data-id="${contact.id}" data-type="${typeBadge}" data-name="${(contact.name || '').toLowerCase()}" data-phone="${contact.phone || ''}" onclick="window.selectContact('${contact.id}')" style="cursor:pointer;">
         <td><strong>${contact.name}</strong></td>
         <td><span class="tag">${typeBadge}</span></td>
         <td>${contact.phone || '-'}</td>
@@ -140,25 +176,26 @@ function renderContacts() {
       </tr>
     `;
   }).join('');
+
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: paged.page,
+    totalPages: paged.totalPages,
+    totalItems: paged.totalItems,
+    pageSize: DEFAULT_PAGE_SIZE,
+    itemLabel: 'kontak',
+    onPageChange: (nextPage) => {
+      currentPage = nextPage;
+      renderContacts();
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 function filterContacts() {
-  const activeTab = document.querySelector('#kontak-seg button.on')?.dataset.type || 'all';
-  const searchText = document.getElementById('k-cari')?.value.toLowerCase() || '';
-  
-  const tbody = document.getElementById('kontak-tbody');
-  const rows = tbody?.querySelectorAll('tr:not(.empty-row)') || [];
-  
-  rows.forEach(row => {
-    const type = row.dataset.type || '';
-    const name = row.dataset.name || '';
-    const phone = row.dataset.phone || '';
-    
-    const matchType = activeTab === 'all' || type === activeTab;
-    const matchSearch = !searchText || name.includes(searchText) || phone.includes(searchText);
-    
-    row.style.display = matchType && matchSearch ? '' : 'none';
-  });
+  currentPage = 1;
+  renderContacts();
 }
 
 window.selectContact = async function(contactId) {

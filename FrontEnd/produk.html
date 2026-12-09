@@ -68,6 +68,10 @@
                 </tbody>
               </table>
             </div>
+            <div class="table-pager">
+              <span class="sub" id="prod-count-label">Menampilkan 0 produk</span>
+              <div class="pager-controls" id="prod-pagination"></div>
+            </div>
           </section>
 
           <!-- Right Column: Create / Edit Form -->
@@ -181,11 +185,13 @@
       function emitFilter() {
         const q = searchEl.value.trim().toLowerCase();
         const cat = catEl.value;
-        tbody.querySelectorAll('tr:not(.empty-row)').forEach((tr) => {
-          const okCat = cat === 'all' || tr.dataset.cat === cat;
-          const okQ = !q || tr.textContent.toLowerCase().includes(q);
-          tr.style.display = okCat && okQ ? '' : 'none';
-        });
+        if (!tbody?.dataset.paginated) {
+          tbody.querySelectorAll('tr:not(.empty-row)').forEach((tr) => {
+            const okCat = cat === 'all' || tr.dataset.cat === cat;
+            const okQ = !q || tr.textContent.toLowerCase().includes(q);
+            tr.style.display = okCat && okQ ? '' : 'none';
+          });
+        }
         window.dispatchEvent(new CustomEvent('umkm:product-filter', {
           detail: { q: searchEl.value.trim(), category: cat }
         }));
@@ -196,7 +202,7 @@
 
       tbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-id], tr[data-name]');
-        if (!tr || tr.classList.contains('empty-row')) return;
+        if (!tr || tr.classList.contains('empty-row') || tr.hasAttribute('onclick')) return;
         document.getElementById('prod-form-title').textContent = 'Ubah produk: ' + (tr.dataset.name || '');
         document.getElementById('pf-id').value = tr.dataset.id || '';
         document.getElementById('pf-nama').value = tr.dataset.name || '';
@@ -210,7 +216,8 @@
         form?.reset();
         document.getElementById('pf-id').value = '';
         document.getElementById('prod-form-title').textContent = 'Tambah produk baru';
-        document.getElementById('pf-foto-label').textContent = '📷 Klik untuk unggah foto produk';
+        const fotoLabel = document.getElementById('pf-foto-label');
+        if (fotoLabel) fotoLabel.textContent = '📷 Klik untuk unggah foto produk';
         document.getElementById('pf-nama')?.focus();
       });
 

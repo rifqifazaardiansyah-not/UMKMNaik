@@ -799,7 +799,9 @@ textarea.in {
    TABLES
    ========================================================================== */
 .tw {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 540px;
+  overscroll-behavior: contain;
 }
 
 table {
@@ -819,6 +821,13 @@ th {
   background: var(--ice-soft);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 
 td {
@@ -1583,4 +1592,70 @@ tbody tr:hover {
   background: var(--primary-light);
   border-color: var(--primary);
   color: var(--primary);
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Table Pagination */
+.table-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.pager-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--navy);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.pager-btn:not(.on):not(:disabled):hover {
+  background: var(--ice-soft);
+  border-color: var(--periwinkle);
+}
+
+.pager-btn.on,
+.pager-btn.on:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.pager-ellipsis {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  user-select: none;
 }

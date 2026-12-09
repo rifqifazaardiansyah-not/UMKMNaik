@@ -59,6 +59,10 @@
                 </tbody>
               </table>
             </div>
+            <div class="table-pager">
+              <span class="sub" id="kontak-count-label">Menampilkan 0 kontak</span>
+              <div class="pager-controls" id="kontak-pagination"></div>
+            </div>
           </section>
 
           <!-- Right Column: Detail + Form -->
@@ -153,11 +157,13 @@
 
       function emitFilter() {
         const q = searchEl.value.trim().toLowerCase();
-        tbody.querySelectorAll('tr:not(.empty-row)').forEach((tr) => {
-          const okT = currentType === 'all' || tr.dataset.type === currentType;
-          const okQ = !q || tr.textContent.toLowerCase().includes(q);
-          tr.style.display = okT && okQ ? '' : 'none';
-        });
+        if (!tbody?.dataset.paginated) {
+          tbody.querySelectorAll('tr:not(.empty-row)').forEach((tr) => {
+            const okT = currentType === 'all' || tr.dataset.type === currentType;
+            const okQ = !q || tr.textContent.toLowerCase().includes(q);
+            tr.style.display = okT && okQ ? '' : 'none';
+          });
+        }
         window.dispatchEvent(new CustomEvent('umkm:contact-filter', {
           detail: { type: currentType, q: searchEl.value.trim() }
         }));
@@ -176,7 +182,7 @@
 
       tbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-id], tr[data-name]');
-        if (!tr || tr.classList.contains('empty-row')) return;
+        if (!tr || tr.classList.contains('empty-row') || tr.hasAttribute('onclick')) return;
         document.getElementById('det-name').textContent = tr.dataset.name || '–';
         document.getElementById('det-type').textContent = tr.dataset.type || '–';
         document.getElementById('det-total').textContent = tr.dataset.total || 'Rp 0';

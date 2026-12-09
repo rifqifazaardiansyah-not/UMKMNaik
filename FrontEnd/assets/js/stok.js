@@ -4,11 +4,14 @@
  */
 
 import api from './api.js';
+import { DEFAULT_PAGE_SIZE, paginateItems, renderPagination } from './pagination.js';
 
 // State
 let products = [];
 let stockLevels = [];
 let stockMovements = [];
+let levelsPage = 1;
+let movementsPage = 1;
 
 // Initialize
 export function initStokPage() {
@@ -57,7 +60,7 @@ async function loadStockData() {
     // Load stock levels and movements
     const [levelsResponse, movementsResponse] = await Promise.all([
       api.fetch(`/stok?business_id=${api.businessId}`),
-      api.fetch(`/stok/movements?business_id=${api.businessId}&limit=50`)
+      api.fetch(`/stok/movements?business_id=${api.businessId}&limit=200`)
     ]);
     
     stockLevels = levelsResponse.stock_levels || [];
@@ -93,13 +96,20 @@ function renderProductOptions() {
 function renderStockLevels() {
   const tbody = document.getElementById('stok-levels-body');
   if (!tbody) return;
+
+  const countEl = document.getElementById('stok-levels-count-label');
+  const controlsEl = document.getElementById('stok-levels-pagination');
   
   if (stockLevels.length === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Belum ada produk dengan pelacakan stok aktif.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'produk' });
     return;
   }
+
+  const paged = paginateItems(stockLevels, levelsPage, DEFAULT_PAGE_SIZE);
+  levelsPage = paged.page;
   
-  tbody.innerHTML = stockLevels.map(stock => {
+  tbody.innerHTML = paged.pageItems.map(stock => {
     const currentStock = parseFloat(stock.current_stock || 0);
     const minStock = parseFloat(stock.min_stock || 0);
     const purchased = parseFloat(stock.total_in || 0);
@@ -132,18 +142,40 @@ function renderStockLevels() {
       </tr>
     `;
   }).join('');
+
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: paged.page,
+    totalPages: paged.totalPages,
+    totalItems: paged.totalItems,
+    pageSize: DEFAULT_PAGE_SIZE,
+    itemLabel: 'produk',
+    onPageChange: (nextPage) => {
+      levelsPage = nextPage;
+      renderStockLevels();
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 function renderStockMovements() {
   const tbody = document.getElementById('stok-history-body');
   if (!tbody) return;
+
+  const countEl = document.getElementById('stok-history-count-label');
+  const controlsEl = document.getElementById('stok-history-pagination');
   
   if (stockMovements.length === 0) {
     tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Belum ada riwayat perubahan stok.</td></tr>';
+    renderPagination({ countEl, controlsEl, page: 1, totalPages: 1, totalItems: 0, itemLabel: 'riwayat' });
     return;
   }
+
+  const paged = paginateItems(stockMovements, movementsPage, DEFAULT_PAGE_SIZE);
+  movementsPage = paged.page;
   
-  tbody.innerHTML = stockMovements.map(movement => {
+  tbody.innerHTML = paged.pageItems.map(movement => {
     const quantity = parseFloat(movement.quantity_delta || 0);
     const isPositive = quantity > 0;
     
@@ -167,6 +199,21 @@ function renderStockMovements() {
       </tr>
     `;
   }).join('');
+
+  renderPagination({
+    countEl,
+    controlsEl,
+    page: paged.page,
+    totalPages: paged.totalPages,
+    totalItems: paged.totalItems,
+    pageSize: DEFAULT_PAGE_SIZE,
+    itemLabel: 'riwayat',
+    onPageChange: (nextPage) => {
+      movementsPage = nextPage;
+      renderStockMovements();
+      tbody.closest('.tw')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
 }
 
 function updateKPIs() {
@@ -274,7 +321,8 @@ async function handleStockMutation(e) {
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('s-waktu').value = now.toISOString().slice(0, 16);
     
-    // Reload data
+    // Reload data (show latest movement on page 1)
+    movementsPage = 1;
     loadStockData();
   } catch (error) {
     console.error('Stock mutation error:', error);
