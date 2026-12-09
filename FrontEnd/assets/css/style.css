@@ -1318,6 +1318,7 @@ tbody tr:hover {
   min-height: 400px;
   max-height: 600px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
