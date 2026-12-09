@@ -28,6 +28,20 @@
   --shadow-sm: 0 2px 8px rgba(21, 45, 107, 0.05);
   --shadow-md: 0 6px 20px rgba(21, 45, 107, 0.08);
   --shadow-lg: 0 12px 32px rgba(21, 45, 107, 0.14);
+  
+  /* Additional colors for AI Chat */
+  --primary: var(--royal);
+  --primary-light: var(--ice-soft);
+  --danger: var(--coral-red);
+  --danger-light: var(--coral-red-soft);
+  --grey-50: #f9fafb;
+  --grey-100: #f3f4f6;
+  --grey-200: #e5e7eb;
+  --grey-400: #9ca3af;
+  --grey-500: #6b7280;
+  --grey-600: #4b5563;
+  --grey-700: #374151;
+  --grey-900: #111827;
 }
 
 *, *::before, *::after {
@@ -1278,4 +1292,288 @@ tbody tr:hover {
   .msg {
     max-width: 94%;
   }
+}
+
+/* =====================================================================
+   AI CHAT STYLES
+   ===================================================================== */
+
+.chat {
+  min-height: 400px;
+  max-height: 600px;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--grey-50);
+  border-radius: 12px;
+}
+
+.chat .empty-state {
+  text-align: center;
+  color: var(--grey-500);
+  padding: 60px 20px;
+}
+
+.chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-message.user {
+  align-items: flex-end;
+}
+
+.chat-message.assistant,
+.chat-message.system {
+  align-items: flex-start;
+}
+
+.chat .bubble {
+  max-width: 75%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  word-wrap: break-word;
+}
+
+.chat .bubble.user {
+  background: var(--primary);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.chat .bubble.assistant {
+  background: white;
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.chat .bubble.system {
+  background: var(--grey-100);
+  color: var(--grey-700);
+  font-size: 0.9em;
+  text-align: center;
+  max-width: 90%;
+}
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.typing-indicator span {
+  width: 8px;
+  height: 8px;
+  background: var(--grey-400);
+  border-radius: 50%;
+  animation: typing 1.4s infinite;
+}
+
+.typing-indicator span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typing {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-8px);
+    opacity: 1;
+  }
+}
+
+/* Confirmation card */
+.confirmation-card {
+  background: white;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  padding: 16px;
+  max-width: 85%;
+  box-shadow: var(--shadow-md);
+}
+
+.confirmation-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.confirmation-card .card-body {
+  margin-bottom: 12px;
+}
+
+.confirmation-card .data-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirmation-card .field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.confirmation-card .field-row.total {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 4px;
+  font-size: 1.1em;
+}
+
+.confirmation-card .field-row .label {
+  color: var(--grey-600);
+  font-size: 0.9em;
+}
+
+.confirmation-card .field-row .value {
+  font-weight: 500;
+}
+
+.confirmation-card .card-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Pending entries sidebar */
+.pending-entry {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pending-entry .entry-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pending-entry .entry-type {
+  font-size: 0.85em;
+  color: var(--grey-600);
+}
+
+.pending-entry .entry-title {
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+.pending-entry .entry-amount {
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pending-entry .entry-confidence {
+  margin-top: 4px;
+}
+
+.pending-entry .entry-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--grey-100);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1em;
+  transition: all 0.2s;
+}
+
+.btn-icon:hover {
+  background: var(--grey-200);
+  transform: scale(1.1);
+}
+
+.btn-icon:active {
+  transform: scale(0.95);
+}
+
+/* Mic button */
+.mic {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--border);
+  background: white;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey-600);
+  transition: all 0.2s;
+}
+
+.mic:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.mic.recording {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-light);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* Example chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 8px 12px;
+  background: var(--grey-100);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.chip:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
 }

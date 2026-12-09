@@ -98,47 +98,25 @@
             <section class="card">
               <h2>Rekomendasi</h2>
               <div id="insight-recommendations" data-bind="insight-recommendations">
-                <div class="empty-state">Rekomendasi bisnis akan muncul setelah analisis dijalankan.</div>
-              </div>
-            </section>
-
-            <section class="card flat">
-              <h2>Keterbatasan</h2>
-              <p class="sub" data-bind="insight-limitations">Catatan keterbatasan data akan ditampilkan setelah analisis tersedia.</p>
-              <div class="rate" id="insight-rate">
-                <span class="sub" style="margin-right:6px;">Nilai insight ini:</span>
-                <button type="button" class="rate-num" data-score="1">1</button>
-                <button type="button" class="rate-num" data-score="2">2</button>
-                <button type="button" class="rate-num" data-score="3">3</button>
-                <button type="button" class="rate-num" data-score="4">4</button>
-                <button type="button" class="rate-num" data-score="5">5</button>
+                <div class="empty-state">Belum ada rekomendasi.</div>
               </div>
             </section>
           </div>
 
-          <!-- Right Narrow Column -->
+          <!-- Right Column: Data Eksternal -->
           <div class="narrow col-stack">
             <section class="card">
-              <h2>Kelengkapan data</h2>
-              <div id="completeness-list" data-bind="completeness">
-                <div class="li"><span>Pendapatan</span><span class="tag" data-bind="comp-income">–</span></div>
-                <div class="li"><span>Pengeluaran</span><span class="tag" data-bind="comp-expense">–</span></div>
-                <div class="li"><span>HPP produk</span><span class="tag" data-bind="comp-hpp">–</span></div>
+              <div class="ch">
+                <h2>Data Eksternal</h2>
+                <span class="tag">5 dataset</span>
               </div>
-            </section>
-
-            <section class="card">
-              <h2>Data eksternal yang dipakai</h2>
-              <div id="insight-external-list" data-bind="external-sources">
-                <div class="empty-state">Belum ada dataset eksternal aktif.</div>
+              <p style="font-size:13px; color:#6b7280; margin-bottom:15px;">
+                Data eksternal memperkaya analisis AI dengan konteks pasar, kompetitor, dan trend.
+              </p>
+              <div id="external-datasets-list" data-bind="external-datasets">
+                <div class="empty-state">Memuat data eksternal...</div>
               </div>
-            </section>
-
-            <section class="card">
-              <h2>Riwayat insight</h2>
-              <div id="insight-history" data-bind="insight-history">
-                <div class="empty-state">Belum ada riwayat insight.</div>
-              </div>
+              <a href="/data-eksternal" class="btn" style="margin-top:10px;">Kelola Data Eksternal</a>
             </section>
           </div>
         </div>
@@ -152,34 +130,6 @@
     import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
     window.MotionLib = { animate, inView };
     if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
-  </script>
-  <script>
-    (function () {
-      document.querySelectorAll('#insight-rate .rate-num').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#insight-rate .rate-num').forEach((b) => b.classList.remove('on'));
-          btn.classList.add('on');
-          window.dispatchEvent(new CustomEvent('umkm:insight-rate', {
-            detail: { score: Number(btn.dataset.score || btn.textContent) }
-          }));
-        });
-      });
-
-      document.getElementById('insight-filter-form')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const externalIds = Array.from(document.querySelectorAll('#insight-external-list input[type="checkbox"]:checked'))
-          .map((cb) => cb.value || cb.id);
-        window.dispatchEvent(new CustomEvent('umkm:insight-generate', {
-          detail: {
-            type: document.getElementById('i-jenis').value,
-            start_date: document.getElementById('i-mulai').value || null,
-            end_date: document.getElementById('i-akhir').value || null,
-            compare: document.getElementById('i-banding').checked,
-            external_ids: externalIds
-          }
-        }));
-      });
-    })();
   </script>
   <script type="module" src="assets/js/app.js"></script>
 </body>

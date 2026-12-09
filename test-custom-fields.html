@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Custom Fields - Konten Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { padding: 2rem; max-width: 600px; margin: 0 auto; }
+    .field { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+    select, input { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+    .note { font-size: 0.875rem; color: #666; margin-top: 0.25rem; }
+    .btn { padding: 0.75rem 1.5rem; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .btn:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1 class="text-3xl font-bold mb-6">Test Custom Fields</h1>
+  
+  <form id="test-form">
+    <div class="field">
+      <label for="tone">Gaya bahasa</label>
+      <select id="tone" name="tone">
+        <option value="friendly">😊 Santai dan ramah</option>
+        <option value="formal">👔 Formal dan profesional</option>
+        <option value="humorous">😂 Lucu dan menghibur</option>
+        <option value="inspirational">✨ Inspiratif dan motivasi</option>
+        <option value="storytelling">📖 Bercerita (storytelling)</option>
+        <option value="educational">🎓 Edukatif dan informatif</option>
+        <option value="emotional">💝 Emosional dan menyentuh</option>
+        <option value="trendy">🔥 Trendy dan kekinian</option>
+        <option value="luxury">💎 Mewah dan eksklusif</option>
+        <option value="minimalist">⚪ Minimalis dan simple</option>
+        <option value="custom">✏️ Custom (ketik sendiri)</option>
+      </select>
+    </div>
+
+    <div class="field" id="custom-tone-field" style="display:none;">
+      <label for="tone-custom">Gaya bahasa custom</label>
+      <input id="tone-custom" name="tone_custom" type="text" placeholder="Contoh: Gaul anak muda, Profesional tapi friendly, dll" />
+      <div class="note">Deskripsikan gaya bahasa yang kamu inginkan</div>
+    </div>
+
+    <div class="field">
+      <label for="goal">Tujuan</label>
+      <select id="goal" name="goal">
+        <option value="awareness">📢 Meningkatkan awareness</option>
+        <option value="engagement">💬 Meningkatkan engagement</option>
+        <option value="sales">💰 Mendorong penjualan</option>
+        <option value="weekend_promo">🎉 Promo akhir pekan</option>
+        <option value="product_intro">🌟 Perkenalan produk baru</option>
+        <option value="growth">📈 Menambah pengikut</option>
+        <option value="brand_building">🏆 Membangun brand</option>
+        <option value="customer_retention">❤️ Mempertahankan pelanggan</option>
+        <option value="urgency">⏰ Menciptakan urgency</option>
+        <option value="education">💡 Edukasi customer</option>
+        <option value="testimonial">⭐ Showcase testimoni</option>
+        <option value="behind_scenes">🎬 Behind the scenes</option>
+        <option value="custom">✏️ Custom (ketik sendiri)</option>
+      </select>
+    </div>
+
+    <div class="field" id="custom-goal-field" style="display:none;">
+      <label for="goal-custom">Tujuan custom</label>
+      <input id="goal-custom" name="goal_custom" type="text" placeholder="Contoh: Mengajak customer datang ke acara, Menginformasikan perubahan jam buka, dll" />
+      <div class="note">Deskripsikan tujuan konten yang kamu inginkan</div>
+    </div>
+
+    <button type="submit" class="btn">Test Submit</button>
+  </form>
+
+  <div id="output" class="mt-8 p-4 bg-gray-100 rounded" style="display:none; margin-top: 2rem;">
+    <h3 class="font-bold mb-2">Form Data:</h3>
+    <pre id="output-data" class="text-sm"></pre>
+  </div>
+
+  <script>
+    // Show/hide custom tone field
+    document.getElementById('tone').addEventListener('change', (e) => {
+      const customField = document.getElementById('custom-tone-field');
+      if (e.target.value === 'custom') {
+        customField.style.display = 'block';
+      } else {
+        customField.style.display = 'none';
+      }
+    });
+
+    // Show/hide custom goal field
+    document.getElementById('goal').addEventListener('change', (e) => {
+      const customField = document.getElementById('custom-goal-field');
+      if (e.target.value === 'custom') {
+        customField.style.display = 'block';
+      } else {
+        customField.style.display = 'none';
+      }
+    });
+
+    // Form submission test
+    document.getElementById('test-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+      
+      // Handle custom tone
+      if (data.tone === 'custom' && data.tone_custom) {
+        data.tone = data.tone_custom;
+      }
+      delete data.tone_custom;
+      
+      // Handle custom goal
+      if (data.goal === 'custom' && data.goal_custom) {
+        data.goal = data.goal_custom;
+      }
+      delete data.goal_custom;
+      
+      // Display result
+      document.getElementById('output').style.display = 'block';
+      document.getElementById('output-data').textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

@@ -81,24 +81,55 @@
             </section>
 
             <form class="card" id="contact-form" data-endpoint="/api/kontak">
-              <h2 id="contact-form-title">Tambah atau ubah kontak</h2>
+              <h2 id="contact-form-title">Tambah kontak baru</h2>
               <input type="hidden" id="c-id" name="id" value="" />
+              
+              <div class="note info" style="margin-bottom:15px;">
+                💡 Kontak <strong>bersifat opsional</strong>. Simpan hanya untuk pelanggan langganan atau supplier tetap.
+              </div>
+              
               <div class="field">
-                <label for="c-tipe">Tipe</label>
-                <select class="in" id="c-tipe" name="type">
-                  <option value="Pelanggan">Pelanggan</option>
-                  <option value="Pemasok">Pemasok</option>
-                  <option value="Keduanya">Keduanya</option>
-                </select>
+                <label for="c-nama">Nama <span style="color:red;">*</span></label>
+                <input class="in" id="c-nama" name="name" type="text" placeholder="Nama kontak" required />
               </div>
-              <div class="field"><label for="c-nama">Nama</label><input class="in" id="c-nama" name="name" type="text" placeholder="Nama kontak" required /></div>
+              
               <div class="row">
-                <div class="field"><label for="c-telp">Telepon</label><input class="in" id="c-telp" name="phone" type="text" placeholder="08..." /></div>
-                <div class="field"><label for="c-email">Email</label><input class="in" id="c-email" name="email" type="email" placeholder="Opsional" /></div>
+                <div class="field">
+                  <label for="c-tipe">Tipe</label>
+                  <select class="in" id="c-tipe" name="type" required>
+                    <option value="Pelanggan">Pelanggan</option>
+                    <option value="Pemasok">Pemasok</option>
+                    <option value="Keduanya">Keduanya</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="c-telp">Nomor HP</label>
+                  <input class="in" id="c-telp" name="phone" type="text" placeholder="08xxx" />
+                </div>
               </div>
-              <div class="field"><label for="c-alamat">Alamat</label><input class="in" id="c-alamat" name="address" type="text" placeholder="Opsional" /></div>
-              <div class="field"><label for="c-cat">Catatan</label><textarea class="in" id="c-cat" name="notes" placeholder="Catatan tambahan"></textarea></div>
-              <button type="submit" class="btn pri">Simpan kontak</button>
+              
+              <div class="field">
+                <label for="c-alamat">Alamat</label>
+                <input class="in" id="c-alamat" name="address" type="text" placeholder="Alamat lengkap (opsional)" />
+              </div>
+              
+              <!-- Advanced fields (collapsed) -->
+              <button type="button" class="btn" id="toggle-advanced-contact" style="margin-top:10px;">▼ Tampilkan field tambahan</button>
+              
+              <div id="advanced-contact-fields" style="display:none; margin-top:15px; padding-top:15px; border-top:1px solid #e5e5e5;">
+                <div class="field">
+                  <label for="c-email">Email</label>
+                  <input class="in" id="c-email" name="email" type="email" placeholder="email@example.com" />
+                </div>
+                
+                <div class="field">
+                  <label for="c-cat">Catatan</label>
+                  <textarea class="in" id="c-cat" name="notes" placeholder="Catatan tambahan tentang kontak ini" rows="2"></textarea>
+                </div>
+              </div>
+              
+              <button type="submit" class="btn pri" style="margin-top:15px;">💾 Simpan kontak</button>
+              <button type="button" class="btn" onclick="window.location.reload()" style="margin-top:5px;">Batal</button>
             </form>
           </div>
         </div>

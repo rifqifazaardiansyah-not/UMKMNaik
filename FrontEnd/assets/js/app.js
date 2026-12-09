@@ -75,14 +75,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       initTransaksiPage();
       break;
     case 'produk':
-      initProdukPage();
+      console.log('📦 Init Produk Page - Loading external module');
+      import('./produk.js').then(module => {
+        module.initProdukPage();
+      }).catch(error => {
+        console.error('Failed to load produk module:', error);
+      });
       break;
     case 'stok':
-      initStokPage();
+      console.log('📦 Init Stok Page - Loading external module');
+      import('./stok.js').then(module => {
+        module.initStokPage();
+      }).catch(error => {
+        console.error('Failed to load stok module:', error);
+      });
       break;
     case 'kontak':
     case 'pelanggan-pemasok':
-      initKontakPage();
+      console.log('👥 Init Kontak Page - Loading external module');
+      import('./kontak.js').then(module => {
+        module.initKontakPage();
+      }).catch(error => {
+        console.error('Failed to load kontak module:', error);
+      });
       break;
     case 'piutang':
     case 'piutang-utang':
@@ -93,11 +108,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       break;
     case 'insight':
     case 'insight-bisnis':
-      initInsightPage();
+      console.log('🧠 Init Insight Page - Loading external module');
+      import('./insight.js').then(module => {
+        module.initInsightPage();
+      }).catch(error => {
+        console.error('Failed to load insight module:', error);
+      });
       break;
     case 'konten':
     case 'konten-generator':
-      initKontenPage();
+      console.log('✨ Init Konten Page - Loading external module');
+      import('./konten.js').then(module => {
+        module.initKonten();
+      }).catch(error => {
+        console.error('Failed to load konten module:', error);
+      });
       break;
     case 'sumber':
     case 'sumber-data':
@@ -423,25 +448,15 @@ function updateAttentionItems(items) {
 // TRANSAKSI PAGE
 // ============================================
 function initTransaksiPage() {
-  console.log('💰 Init Transaksi Page');
+  console.log('💰 Init Transaksi Page - Loading external module');
   
-  loadTransactions();
-  loadProductsForTransactionForm();
-  
-  // Form submit
-  const form = document.querySelector('#tambah');
-  if (form) {
-    form.addEventListener('submit', handleCreateTransaction);
-  }
-  
-  // Transaction type toggle
-  const typeButtons = document.querySelectorAll('#manual-type-seg button');
-  typeButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      typeButtons.forEach(b => b.classList.remove('on'));
-      btn.classList.add('on');
-      document.getElementById('tx-type-input').value = btn.dataset.val;
-    });
+  // Load transaksi module
+  import('./transaksi.js').then(module => {
+    module.initTransaksiPage();
+  }).catch(error => {
+    console.error('Failed to load transaksi module:', error);
+    // Fallback to basic functionality
+    loadTransactions();
   });
 }
 
@@ -484,7 +499,7 @@ async function loadTransactions() {
       if (!businessId) {
         tbody.innerHTML = `
           <tr class="empty-row">
-            <td colspan="5" style="text-align:center;padding:40px;">
+            <td colspan="6" style="text-align:center;padding:40px;">
               <div style="margin-bottom:12px;">📝</div>
               <div><b>Belum ada transaksi</b></div>
               <div class="sub" style="margin-top:8px;">
@@ -494,7 +509,7 @@ async function loadTransactions() {
           </tr>
         `;
       } else {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Belum ada transaksi.</td></tr>';
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada transaksi.</td></tr>';
       }
       return;
     }
@@ -503,7 +518,8 @@ async function loadTransactions() {
       <tr>
         <td>${formatDate(tx.transaction_date)}</td>
         <td>${tx.description}</td>
-        <td><span class="tag">${tx.data_source_id}</span></td>
+        <td><span class="tag">${tx.transaction_type === 'sale' ? 'Penjualan' : 'Pengeluaran'}</span></td>
+        <td><span class="tag">${tx.data_source_id || 'Manual'}</span></td>
         <td><span class="tag ${tx.transaction_status === 'completed' ? '' : 'warn'}">${tx.transaction_status}</span></td>
         <td class="num">${formatCurrency(tx.total_amount)}</td>
       </tr>
@@ -552,7 +568,7 @@ async function handleCreateTransaction(e) {
   const transactionData = {
     data_source_id: '087d1659-776e-4061-b8ac-2641da4c28f9', // Manual entry
     transaction_type: formData.get('tx_type') || 'sale',
-    transaction_date: formData.get('occurred_at') || new Date().toISOString(),
+    transaction_date: formData.get('transaction_date') || new Date().toISOString(),
     description: description,
     contact_id: formData.get('contact_id') || null,
     due_date: formData.get('due_date') || null,
@@ -759,18 +775,28 @@ function initKontakPage() {
 // PIUTANG UTANG PAGE
 // ============================================
 function initPiutangPage() {
-  console.log('💰 Init Piutang Utang Page');
-  // TODO: Load receivables from API
-  console.log('⚠️ Piutang/Utang page - API integration coming soon');
+  console.log('💰 Init Piutang Utang Page - Loading external module');
+  
+  // Load piutang module
+  import('./piutang.js').then(module => {
+    module.initPiutangPage();
+  }).catch(error => {
+    console.error('Failed to load piutang module:', error);
+  });
 }
 
 // ============================================
 // LAPORAN PAGE
 // ============================================
 function initLaporanPage() {
-  console.log('📊 Init Laporan Page');
-  // TODO: Load reports from API
-  console.log('⚠️ Laporan page - API integration coming soon');
+  console.log('📊 Init Laporan Page - Loading external module');
+  
+  // Load laporan module
+  import('./laporan.js').then(module => {
+    module.initLaporanPage();
+  }).catch(error => {
+    console.error('Failed to load laporan module:', error);
+  });
 }
 
 // ============================================
@@ -979,12 +1005,19 @@ function initResetPasswordPage() {
 }
 
 // ============================================
-// CATAT OTOMATIS PAGE
+// CATAT OTOMATIS PAGE (AI Chat)
 // ============================================
-function initCatatOtomatisPage() {
-  console.log('🤖 Init Catat Otomatis Page');
-  // TODO: AI recording features
-  console.log('⚠️ Catat otomatis page - API integration coming soon');
+async function initCatatOtomatisPage() {
+  console.log('🤖 Init Catat Otomatis Page (AI Chat)');
+  
+  // Dynamically import AI chat module
+  const aiChatModule = await import('./ai-chat.js');
+  const aiChat = aiChatModule.default;
+  
+  // Initialize AI chat
+  await aiChat.init();
+  
+  console.log('✅ AI Chat ready!');
 }
 
 // ============================================

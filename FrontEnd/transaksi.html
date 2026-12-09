@@ -60,9 +60,13 @@
               <label for="f-status">Status</label>
               <select class="in" id="f-status" name="status">
                 <option value="all">Semua</option>
-                <option value="completed">Selesai</option>
                 <option value="pending">Pending</option>
-                <option value="cancelled">Dibatalkan</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="auto_confirmed">Auto Confirmed</option>
+                <option value="completed">Selesai</option>
+                <option value="rejected">Ditolak</option>
+                <option value="reverted">Dibatalkan</option>
+                <option value="failed">Gagal</option>
               </select>
             </div>
             <div class="field" style="flex:2 1 220px;">
@@ -83,12 +87,13 @@
                     <th>Deskripsi</th>
                     <th>Sumber</th>
                     <th>Status</th>
+                    <th>Jenis</th>
                     <th class="num">Total</th>
                   </tr>
                 </thead>
                 <tbody id="tx-tbody" data-bind="transactions">
                   <tr class="empty-row">
-                    <td colspan="5">Belum ada transaksi. Tambahkan transaksi manual atau hubungkan ke database.</td>
+                    <td colspan="6">Belum ada transaksi. Tambahkan transaksi manual atau hubungkan ke database.</td>
                   </tr>
                 </tbody>
               </table>
@@ -102,7 +107,7 @@
             </div>
           </section>
 
-          <!-- Right Column: Tambah Manual + Koreksi -->
+          <!-- Right Column: Tambah Manual -->
           <div class="narrow col-stack">
             <form class="card" id="tambah">
               <h2>Tambah transaksi manual</h2>
@@ -113,12 +118,21 @@
               <input type="hidden" name="tx_type" id="tx-type-input" value="sale" />
               <div class="field">
                 <label for="t-tgl">Tanggal dan jam</label>
-                <input class="in" id="t-tgl" name="occurred_at" type="datetime-local" />
+                <input class="in" id="t-tgl" name="transaction_date" type="datetime-local" required />
               </div>
               <div class="field">
                 <label for="t-desk">Deskripsi</label>
-                <input class="in" id="t-desk" name="description" type="text" placeholder="Deskripsi transaksi" />
+                <input class="in" id="t-desk" name="description" type="text" placeholder="Deskripsi transaksi" required />
               </div>
+              
+              <!-- Kategori Pengeluaran (hanya untuk expense) -->
+              <div class="field" id="expense-category-field" style="display:none;">
+                <label for="t-kategori">Kategori Pengeluaran</label>
+                <select class="in" id="t-kategori" name="expense_category_id">
+                  <option value="">-- Pilih kategori --</option>
+                </select>
+              </div>
+              
               <div class="row">
                 <div class="field" style="flex:2 1 110px;">
                   <label for="t-produk">Produk</label>
@@ -128,55 +142,57 @@
                 </div>
                 <div class="field" style="flex:1 1 56px;">
                   <label for="t-qty">Jumlah</label>
-                  <input class="in" id="t-qty" name="qty" type="number" min="1" value="1" />
+                  <input class="in" id="t-qty" name="qty" type="number" min="1" value="1" required />
                 </div>
                 <div class="field" style="flex:1 1 90px;">
                   <label for="t-harga">Harga satuan</label>
-                  <input class="in" id="t-harga" name="unit_price" type="number" min="0" placeholder="0" />
+                  <input class="in" id="t-harga" name="unit_price" type="number" min="0" placeholder="0" required />
                 </div>
               </div>
               <button type="button" class="btn sm" id="add-item-btn">+ Tambah item</button>
-              <div class="row">
-                <div class="field"><label for="t-diskon">Diskon</label><input class="in" id="t-diskon" name="discount" type="number" min="0" value="0" /></div>
-                <div class="field"><label for="t-fee">Biaya platform</label><input class="in" id="t-fee" name="platform_fee" type="number" min="0" value="0" /></div>
-              </div>
-              <div class="row">
-                <div class="field">
-                  <label for="t-metode">Metode bayar</label>
-                  <select class="in" id="t-metode" name="payment_method"><option value="cash">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select>
+              
+              <!-- Advanced Options (collapsed) -->
+              <details class="advanced-options" style="margin:10px 0;">
+                <summary style="cursor:pointer;user-select:none;padding:8px 0;color:var(--grey-600);">⚙️ Opsi lanjutan</summary>
+                <div style="margin-top:10px;">
+                  <div class="field">
+                    <label for="t-diskon">Diskon (Rp)</label>
+                    <input class="in" id="t-diskon" name="discount" type="number" min="0" value="0" />
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="t-bayar">Status bayar</label>
-                  <select class="in" id="t-bayar" name="payment_status"><option value="paid">Lunas</option><option value="unpaid">Belum bayar</option><option value="partial">Sebagian</option></select>
-                </div>
+              </details>
+              
+              <div class="field">
+                <label for="t-metode">Metode bayar</label>
+                <select class="in" id="t-metode" name="payment_method">
+                  <option value="cash">Tunai</option>
+                  <option value="qris">QRIS</option>
+                  <option value="transfer">Transfer</option>
+                  <option value="debit_card">Kartu Debit</option>
+                  <option value="credit_card">Kartu Kredit</option>
+                </select>
               </div>
-              <div class="row">
-                <div class="field">
-                  <label for="t-kontak">Pelanggan (opsional)</label>
-                  <select class="in" id="t-kontak" name="contact_id"><option value="">Tanpa pelanggan</option></select>
+              
+              <!-- Payment Status & Due Date (optional for credit) -->
+              <details class="advanced-options" style="margin:10px 0;">
+                <summary style="cursor:pointer;user-select:none;padding:8px 0;color:var(--grey-600);">💳 Transaksi kredit/tempo (opsional)</summary>
+                <div style="margin-top:10px;">
+                  <div class="field">
+                    <label for="t-bayar">Status pembayaran</label>
+                    <select class="in" id="t-bayar" name="payment_status">
+                      <option value="paid">Lunas</option>
+                      <option value="unpaid">Belum bayar (utang/piutang)</option>
+                      <option value="partial">Dibayar sebagian</option>
+                    </select>
+                  </div>
+                  <div class="field" id="due-date-field" style="display:none;">
+                    <label for="t-tempo">Jatuh tempo</label>
+                    <input class="in" id="t-tempo" name="due_date" type="date" />
+                  </div>
                 </div>
-                <div class="field"><label for="t-tempo">Jatuh tempo</label><input class="in" id="t-tempo" name="due_date" type="date" /></div>
-              </div>
-              <div class="note info" id="tx-calc-note">Total = subtotal − diskon = Rp 0. Nilai bersih setelah biaya platform = Rp 0.</div>
+              </details>
+              <div class="note info" id="tx-calc-note">Subtotal: Rp 0 | Total: Rp 0</div>
               <button type="submit" class="btn pri" id="save-manual-tx">Simpan transaksi</button>
-            </form>
-
-            <form class="card" id="adjustment-form">
-              <h2>Koreksi atau refund</h2>
-              <div class="sub" id="adj-target-label">Pilih transaksi terlebih dahulu</div>
-              <div class="field">
-                <label for="a-jenis">Jenis</label>
-                <select class="in" id="a-jenis" name="adjustment_type"><option value="refund">Refund</option><option value="correction">Koreksi</option><option value="return">Pengembalian</option></select>
-              </div>
-              <div class="field">
-                <label for="a-nominal">Nominal penyesuaian (Rp)</label>
-                <input class="in" id="a-nominal" name="amount" type="number" placeholder="mis. -20000" />
-              </div>
-              <div class="field">
-                <label for="a-alasan">Alasan</label>
-                <input class="in" id="a-alasan" name="reason" type="text" placeholder="Wajib diisi" required />
-              </div>
-              <button type="submit" class="btn">Simpan penyesuaian</button>
             </form>
           </div>
         </div>
@@ -190,43 +206,6 @@
     import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
     window.MotionLib = { animate, inView };
     if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
-  </script>
-  <script>
-    (function () {
-      document.querySelectorAll('#manual-type-seg button').forEach((b) => {
-        b.addEventListener('click', () => {
-          document.querySelectorAll('#manual-type-seg button').forEach((x) => x.classList.remove('on'));
-          b.classList.add('on');
-          document.getElementById('tx-type-input').value = b.dataset.val;
-        });
-      });
-
-      const qtyIn = document.getElementById('t-qty');
-      const hargaIn = document.getElementById('t-harga');
-      const diskIn = document.getElementById('t-diskon');
-      const feeIn = document.getElementById('t-fee');
-      const calcNote = document.getElementById('tx-calc-note');
-
-      function updateCalc() {
-        const sub = (Number(qtyIn.value) || 0) * (Number(hargaIn.value) || 0);
-        const total = Math.max(0, sub - (Number(diskIn.value) || 0));
-        const net = Math.max(0, total - (Number(feeIn.value) || 0));
-        calcNote.textContent = `Total = subtotal − diskon = Rp ${total.toLocaleString('id-ID')}. Nilai bersih setelah biaya platform = Rp ${net.toLocaleString('id-ID')}.`;
-      }
-      [qtyIn, hargaIn, diskIn, feeIn].forEach((el) => el.addEventListener('input', updateCalc));
-
-      document.getElementById('tambah').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.target));
-        document.dispatchEvent(new CustomEvent('umkm:transaction-create', { detail: data }));
-      });
-
-      document.getElementById('adjustment-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.target));
-        document.dispatchEvent(new CustomEvent('umkm:transaction-adjust', { detail: data }));
-      });
-    })();
   </script>
   <script type="module" src="assets/js/app.js"></script>
 </body>

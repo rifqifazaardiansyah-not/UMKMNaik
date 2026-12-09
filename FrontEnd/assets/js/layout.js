@@ -23,7 +23,7 @@
     { href: '/produk', id: 'produk', label: 'Produk', icon: 'box' },
     { href: '/stok', id: 'stok', label: 'Stok', icon: 'layers' },
     { href: '/pelanggan-pemasok', id: 'kontak', label: 'Pelanggan dan Pemasok', icon: 'users' },
-    { href: '/sumber-data', id: 'sumber', label: 'Sumber Data', icon: 'upload' },
+    // { href: '/sumber-data', id: 'sumber', label: 'Sumber Data', icon: 'upload' }, // Hidden: Defer to Phase 2
     { section: 'AI' },
     { href: '/insight-bisnis', id: 'insight', label: 'Insight Bisnis', icon: 'spark' },
     { href: '/konten-generator', id: 'konten', label: 'Konten Generator', icon: 'pen' },

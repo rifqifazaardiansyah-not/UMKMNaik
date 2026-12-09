@@ -105,30 +105,53 @@
           <!-- Right Column: Catat Perubahan Stok -->
           <form class="card narrow" id="stock-mutation-form" data-endpoint="/api/stok/mutasi">
             <h2>Catat perubahan stok</h2>
+            <div class="note info" style="margin-bottom:15px;">
+              💡 Pembelian dan penjualan <strong>otomatis mengubah stok</strong>. Gunakan form ini hanya untuk: stok awal, rusak/hilang, pemakaian produksi.
+            </div>
+            
             <div class="field">
               <label for="s-produk">Produk</label>
               <select class="in" id="s-produk" name="product_id" data-bind="stock-product-options" required>
                 <option value="">Pilih produk...</option>
               </select>
             </div>
+            
             <div class="field">
-              <label for="s-jenis">Jenis</label>
-              <select class="in" id="s-jenis" name="type">
-                <option value="adjustment">Penyesuaian (stok opname atau pemakaian)</option>
-                <option value="production">Produksi (barang jadi)</option>
-                <option value="initial">Stok awal</option>
-                <option value="damaged">Barang rusak atau hilang</option>
+              <label for="s-jenis">Jenis mutasi</label>
+              <select class="in" id="s-jenis" name="type" required>
+                <option value="opening">Stok Awal (saldo awal)</option>
+                <option value="adjustment">Penyesuaian (stok opname / pemakaian)</option>
+                <option value="production">Produksi (barang jadi dari bahan)</option>
+                <option value="waste">Rusak / Hilang</option>
                 <option value="other">Lainnya</option>
               </select>
             </div>
+            
             <div class="row">
-              <div class="field"><label for="s-jumlah">Jumlah (+ atau −)</label><input class="in" id="s-jumlah" name="qty" type="number" step="any" placeholder="0" required /></div>
-              <div class="field"><label for="s-biaya">Biaya per unit</label><input class="in" id="s-biaya" name="unit_cost" type="number" min="0" placeholder="Opsional" /></div>
+              <div class="field">
+                <label for="s-jumlah">Jumlah <span style="color:red;">*</span></label>
+                <input class="in" id="s-jumlah" name="qty" type="number" step="any" placeholder="+ untuk masuk, - untuk keluar" required />
+                <div class="sub">Gunakan + atau - sesuai jenis</div>
+              </div>
+              <div class="field">
+                <label for="s-biaya">Biaya/unit</label>
+                <input class="in" id="s-biaya" name="unit_cost" type="number" min="0" placeholder="Opsional" />
+              </div>
             </div>
-            <div class="field"><label for="s-waktu">Waktu</label><input class="in" id="s-waktu" name="occurred_at" type="datetime-local" /></div>
-            <div class="field"><label for="s-alasan">Alasan</label><input class="in" id="s-alasan" name="reason" type="text" placeholder="mis. Pemakaian harian" /></div>
-            <div class="note">Produksi dan stok awal harus positif. Barang rusak harus negatif.</div>
-            <button type="submit" class="btn pri" id="save-stok-btn">Simpan</button>
+            
+            <div class="field">
+              <label for="s-waktu">Waktu</label>
+              <input class="in" id="s-waktu" name="occurred_at" type="datetime-local" required />
+            </div>
+            
+            <div class="field">
+              <label for="s-alasan">Alasan / Keterangan</label>
+              <input class="in" id="s-alasan" name="reason" type="text" placeholder="mis. Stok opname bulanan" />
+            </div>
+            
+            <div class="note">Stok awal dan produksi harus positif (+). Barang rusak harus negatif (-).</div>
+            
+            <button type="submit" class="btn pri" id="save-stok-btn">💾 Simpan perubahan stok</button>
           </form>
         </div>
       </main>

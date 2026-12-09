@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Chat Persistence</title>
+    <style>
+        body { font-family: system-ui; padding: 20px; }
+        .log { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 4px; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test AI Chat Persistence</h1>
+    
+    <div>
+        <h3>Step 1: Check localStorage</h3>
+        <button onclick="checkStorage()">Check Storage</button>
+        <div id="storage-log" class="log"></div>
+    </div>
+
+    <div>
+        <h3>Step 2: Test Load History</h3>
+        <button onclick="testLoadHistory()">Load History from API</button>
+        <div id="history-log" class="log"></div>
+    </div>
+
+    <div>
+        <h3>Step 3: Send Test Message</h3>
+        <input type="text" id="test-message" value="halo" style="padding:8px;width:300px;">
+        <button onclick="sendMessage()">Send Message</button>
+        <div id="message-log" class="log"></div>
+    </div>
+
+    <script type="module">
+        import api from './assets/js/api.js';
+        window.api = api;
+
+        window.checkStorage = function() {
+            const log = document.getElementById('storage-log');
+            log.innerHTML = '';
+            
+            const user = localStorage.getItem('user');
+            const businessId = localStorage.getItem('business_id');
+            const conversationKey = `ai_conversation_${businessId}`;
+            const conversationId = localStorage.getItem(conversationKey);
+            
+            log.innerHTML = `
+                <div>✅ User: ${user ? JSON.parse(user).name : '❌ NOT SET'}</div>
+                <div>✅ Business ID: ${businessId || '❌ NOT SET'}</div>
+                <div>✅ Conversation Key: ${conversationKey}</div>
+                <div class="${conversationId ? 'success' : 'error'}">
+                    ${conversationId ? '✅' : '❌'} Conversation ID: ${conversationId || 'NOT SET'}
+                </div>
+            `;
+        };
+
+        window.testLoadHistory = async function() {
+            const log = document.getElementById('history-log');
+            log.innerHTML = 'Loading...';
+            
+            try {
+                const businessId = localStorage.getItem('business_id');
+                const conversationKey = `ai_conversation_${businessId}`;
+                const conversationId = localStorage.getItem(conversationKey);
+                
+                if (!conversationId) {
+                    log.innerHTML = '<div class="error">❌ No conversation ID in storage</div>';
+                    return;
+                }
+                
+                log.innerHTML += `<div>Fetching: /api/ai/conversations/${conversationId}/messages?business_id=${businessId}</div>`;
+                
+                const response = await window.api.fetch(`/ai/conversations/${conversationId}/messages?business_id=${businessId}`);
+                
+                log.innerHTML = `
+                    <div class="success">✅ API Response OK</div>
+                    <div>Messages count: ${response.messages?.length || 0}</div>
+                    <pre>${JSON.stringify(response, null, 2)}</pre>
+                `;
+            } catch (error) {
+                log.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        };
+
+        window.sendMessage = async function() {
+            const log = document.getElementById('message-log');
+            const input = document.getElementById('test-message');
+            log.innerHTML = 'Sending...';
+            
+            try {
+                const businessId = localStorage.getItem('business_id');
+                const conversationKey = `ai_conversation_${businessId}`;
+                const conversationId = localStorage.getItem(conversationKey);
+                
+                const result = await window.api.sendAIMessage(conversationId, input.value);
+                
+                // Save conversation ID
+                if (result.conversation_id) {
+                    localStorage.setItem(conversationKey, result.conversation_id);
+                }
+                
+                log.innerHTML = `
+                    <div class="success">✅ Message sent!</div>
+                    <div>Conversation ID: ${result.conversation_id}</div>
+                    <div>AI Response: ${result.message}</div>
+                    <div>Now refresh this page and click "Load History" to test persistence!</div>
+                `;
+            } catch (error) {
+                log.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        };
+    </script>
+</body>
+</html>

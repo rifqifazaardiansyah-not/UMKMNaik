@@ -14,7 +14,7 @@ router.get('/', async (req, res) => {
     
     if (error) throw error;
     
-    res.json({ sources: data });
+    res.json({ data_sources: data });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch data sources' });
   }

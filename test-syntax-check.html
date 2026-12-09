@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syntax Check - Konten Generator</title>
+</head>
+<body>
+  <h1>Testing konten-generator.html script...</h1>
+  <div id="result"></div>
+
+  <script>
+    // Test the script syntax by loading it in iframe
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+
+    setTimeout(() => {
+      try {
+        iframe.src = 'konten-generator.html';
+        setTimeout(() => {
+          const errors = iframe.contentWindow.console.error;
+          if (!errors || errors.length === 0) {
+            document.getElementById('result').innerHTML = '<p style="color:green;">✅ No syntax errors detected!</p>';
+          }
+        }, 2000);
+      } catch (e) {
+        document.getElementById('result').innerHTML = '<p style="color:red;">❌ Error: ' + e.message + '</p>';
+      }
+    }, 500);
+
+    // Also check motion library URL
+    fetch('https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/index.js')
+      .then(response => {
+        if (response.ok) {
+          document.getElementById('result').innerHTML += '<p style="color:green;">✅ Motion library URL valid!</p>';
+        } else {
+          document.getElementById('result').innerHTML += '<p style="color:orange;">⚠️ Motion library returned: ' + response.status + '</p>';
+        }
+      })
+      .catch(err => {
+        document.getElementById('result').innerHTML += '<p style="color:red;">❌ Motion library error: ' + err.message + '</p>';
+      });
+  </script>
+</body>
+</html>

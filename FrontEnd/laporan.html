@@ -32,8 +32,7 @@
               <button type="button" class="on" data-months="6">6 bulan</button>
               <button type="button" data-months="12">12 bulan</button>
             </div>
-            <button type="button" class="btn" id="btn-export-excel">Unduh Excel</button>
-            <button type="button" class="btn pri" id="btn-export-pdf">Unduh PDF</button>
+            <button type="button" class="btn pri" id="btn-export-excel">📥 Unduh Excel</button>
           </div>
         </div>
 
@@ -137,12 +136,6 @@
       document.getElementById('btn-export-excel')?.addEventListener('click', () => {
         window.dispatchEvent(new CustomEvent('umkm:report-export', {
           detail: { format: 'xlsx', months: currentMonths }
-        }));
-      });
-
-      document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
-        window.dispatchEvent(new CustomEvent('umkm:report-export', {
-          detail: { format: 'pdf', months: currentMonths }
         }));
       });
     })();

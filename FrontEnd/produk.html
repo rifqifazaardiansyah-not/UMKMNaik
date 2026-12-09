@@ -70,57 +70,92 @@
             </div>
           </section>
 
-          <!-- Right Column: Create / Edit Form + Stok Settings -->
+          <!-- Right Column: Create / Edit Form -->
           <div class="narrow col-stack">
             <form class="card" id="product-form" data-endpoint="/api/produk">
               <h2 id="prod-form-title">Tambah produk baru</h2>
               <input type="hidden" id="pf-id" name="id" value="" />
-              <div class="field"><label for="pf-nama">Nama</label><input class="in" id="pf-nama" name="name" type="text" placeholder="Nama produk" required /></div>
-              <div class="row">
-                <div class="field"><label for="pf-sku">SKU</label><input class="in" id="pf-sku" name="sku" type="text" placeholder="Opsional" /></div>
-                <div class="field"><label for="pf-satuan">Satuan</label><input class="in" id="pf-satuan" name="unit" type="text" placeholder="mis. pcs, porsi, kg" /></div>
+              
+              <!-- Basic Fields -->
+              <div class="field">
+                <label for="pf-nama">Nama produk <span style="color:red;">*</span></label>
+                <input class="in" id="pf-nama" name="name" type="text" placeholder="mis. Kopi Susu Gula Aren" required />
               </div>
+              
               <div class="field">
                 <label for="pf-kat">Kategori</label>
                 <select class="in" id="pf-kat" name="category">
                   <option value="">Pilih kategori</option>
-                  <option value="Makanan">Makanan</option>
-                  <option value="Minuman">Minuman</option>
-                  <option value="Bahan">Bahan</option>
-                  <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
+              
               <div class="row">
-                <div class="field"><label for="pf-jual">Harga jual (Rp)</label><input class="in" id="pf-jual" name="sell_price" type="number" min="0" placeholder="0" /></div>
-                <div class="field"><label for="pf-hpp">HPP (Rp)</label><input class="in" id="pf-hpp" name="hpp" type="number" min="0" placeholder="Opsional" /></div>
+                <div class="field">
+                  <label for="pf-jual">Harga jual <span style="color:red;">*</span></label>
+                  <input class="in" id="pf-jual" name="sell_price" type="number" min="0" placeholder="15000" required />
+                </div>
+                <div class="field">
+                  <label for="pf-hpp">HPP</label>
+                  <input class="in" id="pf-hpp" name="hpp" type="number" min="0" placeholder="8000" />
+                  <div class="sub">Harga pokok produksi (opsional)</div>
+                </div>
               </div>
-              <div class="field"><label for="pf-desk">Deskripsi</label><textarea class="in" id="pf-desk" name="description" placeholder="Deskripsi singkat produk"></textarea></div>
-              <div class="field"><label for="pf-unggul">Keunggulan (untuk konten AI)</label><textarea class="in" id="pf-unggul" name="highlights" placeholder="Poin keunggulan produk untuk promosi AI"></textarea></div>
-              <label class="dropzone">
-                <input type="file" id="pf-foto" name="image" accept="image/*" style="display:none;" />
-                <span id="pf-foto-label">📷 Klik untuk unggah foto produk</span>
-              </label>
-              <button type="submit" class="btn pri">Simpan produk</button>
-            </form>
-
-            <form class="card" id="stock-settings-form" data-endpoint="/api/produk/stock-settings">
-              <h2>Pengaturan stok</h2>
-              <div class="field">
-                <label for="st-kind">Jenis produk</label>
-                <select class="in" id="st-kind" name="product_kind">
-                  <option value="finished">Barang jadi</option>
-                  <option value="raw">Bahan baku</option>
-                  <option value="service">Jasa (tanpa stok)</option>
-                </select>
+              
+              <div class="row">
+                <div class="field">
+                  <label for="pf-kind">Jenis</label>
+                  <select class="in" id="pf-kind" name="product_kind">
+                    <option value="goods">Barang</option>
+                    <option value="ingredient">Bahan Baku</option>
+                    <option value="service">Jasa</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pf-satuan">Satuan</label>
+                  <input class="in" id="pf-satuan" name="unit" type="text" placeholder="pcs" value="pcs" />
+                  <div class="sub">mis. pcs, porsi, kg, liter</div>
+                </div>
               </div>
-              <label class="chk">
-                <input id="st-track" name="track_stock" type="checkbox" />
-                <span>Lacak stok produk ini</span>
-              </label>
-              <div class="field"><label for="st-min">Batas stok menipis</label><input class="in" id="st-min" name="min_stock" type="number" min="0" placeholder="0" /></div>
-              <div class="sub" data-bind="current-stock">Stok saat ini: –</div>
-              <button type="submit" class="btn">Simpan pengaturan stok</button>
-              <a class="btn" href="/stok">Buka halaman Stok</a>
+              
+              <!-- Advanced Options (Collapsed by default) -->
+              <button type="button" class="btn" id="toggle-advanced" style="margin-top:10px;">▼ Tampilkan opsi lanjutan</button>
+              
+              <div id="advanced-fields" style="display:none; margin-top:15px; padding-top:15px; border-top:1px solid #e5e5e5;">
+                <div class="field">
+                  <label for="pf-sku">SKU (Stock Keeping Unit)</label>
+                  <input class="in" id="pf-sku" name="sku" type="text" placeholder="Opsional - untuk bisnis dengan banyak produk" />
+                </div>
+                
+                <div class="field">
+                  <label for="pf-desk">Deskripsi</label>
+                  <textarea class="in" id="pf-desk" name="description" placeholder="Deskripsi singkat produk" rows="2"></textarea>
+                </div>
+                
+                <div class="field">
+                  <label for="pf-unggul">Keunggulan (untuk konten AI)</label>
+                  <textarea class="in" id="pf-unggul" name="highlights" placeholder="Poin keunggulan produk untuk promosi AI" rows="2"></textarea>
+                </div>
+                
+                <div id="track-stock-row">
+                  <label class="chk">
+                    <input id="pf-track" name="track_stock" type="checkbox" />
+                    <span>Lacak stok produk ini</span>
+                  </label>
+                  
+                  <div class="field">
+                    <label for="pf-min">Batas stok menipis</label>
+                    <input class="in" id="pf-min" name="min_stock" type="number" min="0" placeholder="0" />
+                  </div>
+                </div>
+                
+                <label class="chk">
+                  <input id="pf-aktif" name="is_active" type="checkbox" checked />
+                  <span>Produk aktif</span>
+                </label>
+              </div>
+              
+              <button type="submit" class="btn pri" style="margin-top:15px;">💾 Simpan produk</button>
+              <button type="button" class="btn" onclick="window.location.reload()" style="margin-top:5px;">Batal</button>
             </form>
           </div>
         </div>

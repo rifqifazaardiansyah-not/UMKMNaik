@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test AI Endpoint</title>
+</head>
+<body>
+    <h1>Test AI Chat Endpoint</h1>
+    <button id="testBtn">Test AI Chat</button>
+    <pre id="result"></pre>
+    <pre id="logs"></pre>
+
+    <script>
+        const resultEl = document.getElementById('result');
+        const logsEl = document.getElementById('logs');
+
+        document.getElementById('testBtn').addEventListener('click', async () => {
+            resultEl.textContent = 'Testing...';
+            logsEl.textContent = '';
+
+            try {
+                const payload = {
+                    message: "jual kopi susu 2 cup 30rb",
+                    business_id: "910f130e-8284-45fb-beef-cce62ce0bd6d",
+                    user_id: "b773e38d-2d4e-4f04-99d2-275bbabb5171"
+                };
+
+                logsEl.textContent += 'Sending request...\n';
+                logsEl.textContent += JSON.stringify(payload, null, 2) + '\n\n';
+
+                const response = await fetch('http://localhost:3001/api/ai/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                logsEl.textContent += `Status: ${response.status}\n\n`;
+
+                const data = await response.json();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                resultEl.textContent = 'Error: ' + error.message;
+                logsEl.textContent += '\nError: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

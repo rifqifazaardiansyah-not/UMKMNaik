@@ -3,7 +3,7 @@
  * Wrapper untuk fetch API ke backend Express
  */
 
-const API_BASE_URL = '/api'; // Relative URL - same server
+import { API_BASE_URL } from './config.js';
 
 class UMKMNaikAPI {
   constructor() {
@@ -115,6 +115,61 @@ class UMKMNaikAPI {
     });
   }
 
+  // === AI CHAT ===
+  async sendAIMessage(conversationId, message) {
+    if (!this.businessId) throw new Error('Business ID required');
+    
+    // Get user from localStorage
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    
+    return this.fetch('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        business_id: this.businessId,
+        user_id: user.id || null,
+        conversation_id: conversationId,
+        message: message
+      })
+    });
+  }
+
+  async getConversations() {
+    if (!this.businessId) return { conversations: [] };
+    return this.fetch(`/ai/conversations?business_id=${this.businessId}`);
+  }
+
+  async getConversationMessages(conversationId) {
+    if (!this.businessId) throw new Error('Business ID required');
+    return this.fetch(`/ai/conversations/${conversationId}/messages?business_id=${this.businessId}`);
+  }
+
+  async getPendingEntries() {
+    if (!this.businessId) return { pending_entries: [] };
+    return this.fetch(`/ai/entries/pending?business_id=${this.businessId}`);
+  }
+
+  async confirmEntry(entryId) {
+    if (!this.businessId) throw new Error('Business ID required');
+    
+    return this.fetch(`/ai/entries/${entryId}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({
+        business_id: this.businessId
+      })
+    });
+  }
+
+  async rejectEntry(entryId) {
+    if (!this.businessId) throw new Error('Business ID required');
+    
+    return this.fetch(`/ai/entries/${entryId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({
+        business_id: this.businessId
+      })
+    });
+  }
+
   // === DASHBOARD ===
   async getDashboard(period = 'month') {
     // Allow dashboard call without business_id for welcome state
@@ -189,7 +244,19 @@ class UMKMNaikAPI {
       ...filters
     });
     
-    return this.fetch(`/produk?${params}`);
+    return this.fetch(`/products?${params}`);
+  }
+
+  async getProductCategories() {
+    if (!this.businessId) {
+      return { categories: [] };
+    }
+    
+    const params = new URLSearchParams({
+      business_id: this.businessId
+    });
+    
+    return this.fetch(`/product-categories?${params}`);
   }
 
   async saveProduct(data) {
@@ -232,15 +299,77 @@ class UMKMNaikAPI {
   }
 
   // === RECEIVABLES ===
-  async getReceivables(direction = 'receivable') {
+  async getReceivables(params = {}) {
+    if (!this.businessId) {
+      return { receivables: [], summary: {} };
+    }
+    
+    const queryParams = new URLSearchParams({
+      business_id: this.businessId,
+      ...params
+    });
+    
+    return this.fetch(`/receivables?${queryParams}`);
+  }
+
+  async recordPayment(transactionId, paymentData) {
     if (!this.businessId) throw new Error('Business ID required');
-    return this.fetch(`/receivables?business_id=${this.businessId}&direction=${direction}`);
+    
+    return this.fetch(`/receivables/${transactionId}/payments`, {
+      method: 'POST',
+      body: JSON.stringify({
+        business_id: this.businessId,
+        ...paymentData
+      })
+    });
+  }
+
+  async getPaymentHistory(transactionId) {
+    if (!this.businessId) throw new Error('Business ID required');
+    return this.fetch(`/receivables/${transactionId}/payments?business_id=${this.businessId}`);
   }
 
   // === DATA SOURCES ===
   async getDataSources() {
     if (!this.businessId) throw new Error('Business ID required');
     return this.fetch(`/sumber-data?business_id=${this.businessId}`);
+  }
+
+  // === EXPENSE CATEGORIES ===
+  async getExpenseCategories() {
+    if (!this.businessId) {
+      return { categories: [] };
+    }
+    return this.fetch(`/expense-categories?business_id=${this.businessId}`);
+  }
+
+  // === REPORTS ===
+  async getMonthlyReport(months = 6) {
+    if (!this.businessId) {
+      return { monthly_data: [] };
+    }
+    return this.fetch(`/reports/monthly?business_id=${this.businessId}&months=${months}`);
+  }
+
+  async getExpenseByCategory(months = 6) {
+    if (!this.businessId) {
+      return { categories: [] };
+    }
+    return this.fetch(`/reports/expense-by-category?business_id=${this.businessId}&months=${months}`);
+  }
+
+  async getGrossProfit(months = 6) {
+    if (!this.businessId) {
+      return { gross_profit: {} };
+    }
+    return this.fetch(`/reports/gross-profit?business_id=${this.businessId}&months=${months}`);
+  }
+
+  async getDataHealth() {
+    if (!this.businessId) {
+      return { health: {}, issues: [] };
+    }
+    return this.fetch(`/reports/data-health?business_id=${this.businessId}`);
   }
 
   // Set business context

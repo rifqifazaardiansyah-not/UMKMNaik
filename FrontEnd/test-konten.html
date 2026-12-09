@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Konten Generator</title>
+</head>
+<body>
+  <h1>Test Konten Generator API</h1>
+  
+  <h2>1. Test Products Endpoint</h2>
+  <button onclick="testProducts()">Load Products</button>
+  <pre id="products-result"></pre>
+  
+  <h2>2. Test Generate Content</h2>
+  <button onclick="testGenerate()">Generate Content</button>
+  <pre id="generate-result"></pre>
+  
+  <h2>3. Test Save Content</h2>
+  <button onclick="testSave()">Save Content</button>
+  <pre id="save-result"></pre>
+
+  <script>
+    const API_BASE = 'http://localhost:3001/api';
+    const BUSINESS_ID = '910f130e-8284-45fb-beef-cce62ce0bd6d';
+    const PRODUCT_ID = '0d5e78bc-7afc-49c5-a7f7-04413b3d530b'; // Kopi Susu
+    
+    async function testProducts() {
+      try {
+        const response = await fetch(`${API_BASE}/content-generations/products?business_id=${BUSINESS_ID}`);
+        const data = await response.json();
+        document.getElementById('products-result').textContent = JSON.stringify(data, null, 2);
+        console.log('Products:', data);
+      } catch (error) {
+        document.getElementById('products-result').textContent = 'ERROR: ' + error.message;
+        console.error('Products error:', error);
+      }
+    }
+    
+    async function testGenerate() {
+      try {
+        const body = {
+          business_id: BUSINESS_ID,
+          content_type: 'caption',
+          platform: 'instagram',
+          product_id: PRODUCT_ID,
+          tone: 'friendly',
+          goal: 'product_intro'
+        };
+        
+        const response = await fetch(`${API_BASE}/content-generations/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        
+        const data = await response.json();
+        document.getElementById('generate-result').textContent = JSON.stringify(data, null, 2);
+        console.log('Generate:', data);
+      } catch (error) {
+        document.getElementById('generate-result').textContent = 'ERROR: ' + error.message;
+        console.error('Generate error:', error);
+      }
+    }
+    
+    async function testSave() {
+      try {
+        const body = {
+          business_id: BUSINESS_ID,
+          product_id: PRODUCT_ID,
+          content_type: 'caption',
+          platform: 'instagram',
+          tone: 'friendly',
+          goal: 'product_intro',
+          generated_versions: [{
+            title: 'Test Caption',
+            body: 'Ini adalah test caption',
+            cta: 'Order sekarang!',
+            hashtags: ['#test', '#kopi']
+          }],
+          selected_version: 0,
+          edited_title: 'Test Caption',
+          edited_body: 'Ini adalah test caption',
+          edited_cta: 'Order sekarang!',
+          edited_hashtags: ['#test', '#kopi']
+        };
+        
+        const response = await fetch(`${API_BASE}/content-generations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        
+        const data = await response.json();
+        document.getElementById('save-result').textContent = JSON.stringify(data, null, 2);
+        console.log('Save:', data);
+      } catch (error) {
+        document.getElementById('save-result').textContent = 'ERROR: ' + error.message;
+        console.error('Save error:', error);
+      }
+    }
+  </script>
+</body>
+</html>

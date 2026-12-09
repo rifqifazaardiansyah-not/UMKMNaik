@@ -19,11 +19,17 @@ import contactRoutes from './routes/contacts.js';
 import receivablesRoutes from './routes/receivables.js';
 import insightRoutes from './routes/insights.js';
 import contentRoutes from './routes/content.js';
+import contentGenerationRoutes from './routes/content-generations.js';
 import importRoutes from './routes/import.js';
 import dataSourceRoutes from './routes/data-sources.js';
 import externalDataRoutes from './routes/external-data.js';
+import externalDatasetRoutes from './routes/external-datasets.js';
 import notificationRoutes from './routes/notifications.js';
 import settingsRoutes from './routes/settings.js';
+import aiChatRoutes from './routes/ai-chat.js';
+import expenseCategoryRoutes from './routes/expense-categories.js';
+import productCategoryRoutes from './routes/product-categories.js';
+import reportRoutes from './routes/reports.js';
 
 dotenv.config();
 
@@ -73,9 +79,27 @@ app.use('/api/auth', authRoutes);
 app.use('/api/businesses', businessRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/transactions', transactionRoutes);
+app.use('/api/products', productRoutes); // Alias for /api/produk
 app.use('/api/produk', productRoutes);
 app.use('/api/stok', stockRoutes);
+app.use('/api/contacts', contactRoutes);
 app.use('/api/kontak', contactRoutes);
+app.use('/api/receivables', receivablesRoutes);
+app.use('/api/insights', insightRoutes);
+app.use('/api/content', contentRoutes);
+app.use('/api/content-generations', contentGenerationRoutes);
+app.use('/api/konten', contentGenerationRoutes);
+app.use('/api/import', importRoutes);
+app.use('/api/sumber-data', dataSourceRoutes);
+app.use('/api/external-data', externalDataRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/ai', aiChatRoutes);
+app.use('/api/expense-categories', expenseCategoryRoutes);
+app.use('/api/product-categories', productCategoryRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/insights', insightRoutes);
+app.use('/api/external-datasets', externalDatasetRoutes);
 app.use('/api/receivables', receivablesRoutes);
 app.use('/api/insight', insightRoutes);
 app.use('/api/konten', contentRoutes);
@@ -84,6 +108,7 @@ app.use('/api/sumber-data', dataSourceRoutes);
 app.use('/api/data-eksternal', externalDataRoutes);
 app.use('/api/notifikasi', notificationRoutes);
 app.use('/api/pengaturan', settingsRoutes);
+app.use('/api/ai', aiChatRoutes);
 
 // Serve HTML pages with clean URLs (no .html extension)
 const frontendDir = path.join(__dirname, '../FrontEnd');

@@ -65,18 +65,46 @@
             <div class="field">
               <label for="k-tone">Gaya bahasa</label>
               <select class="in" id="k-tone" name="tone">
-                <option value="friendly">Santai dan ramah</option>
-                <option value="formal">Formal</option>
-                <option value="humorous">Lucu</option>
+                <option value="friendly">😊 Santai dan ramah</option>
+                <option value="formal">👔 Formal dan profesional</option>
+                <option value="humorous">😂 Lucu dan menghibur</option>
+                <option value="inspirational">✨ Inspiratif dan motivasi</option>
+                <option value="storytelling">📖 Bercerita (storytelling)</option>
+                <option value="educational">🎓 Edukatif dan informatif</option>
+                <option value="emotional">💝 Emosional dan menyentuh</option>
+                <option value="trendy">🔥 Trendy dan kekinian</option>
+                <option value="luxury">💎 Mewah dan eksklusif</option>
+                <option value="minimalist">⚪ Minimalis dan simple</option>
+                <option value="custom">✏️ Custom (ketik sendiri)</option>
               </select>
+            </div>
+            <div class="field" id="custom-tone-field" style="display:none;">
+              <label for="k-tone-custom">Gaya bahasa custom</label>
+              <input class="in" id="k-tone-custom" name="tone_custom" type="text" placeholder="Contoh: Gaul anak muda, Profesional tapi friendly, dll" />
+              <div class="note">Deskripsikan gaya bahasa yang kamu inginkan</div>
             </div>
             <div class="field">
               <label for="k-tujuan">Tujuan</label>
               <select class="in" id="k-tujuan" name="goal">
-                <option value="weekend_promo">Promo akhir pekan</option>
-                <option value="product_intro">Perkenalan produk</option>
-                <option value="growth">Menambah pengikut</option>
+                <option value="awareness">📢 Meningkatkan awareness</option>
+                <option value="engagement">💬 Meningkatkan engagement</option>
+                <option value="sales">💰 Mendorong penjualan</option>
+                <option value="weekend_promo">🎉 Promo akhir pekan</option>
+                <option value="product_intro">🌟 Perkenalan produk baru</option>
+                <option value="growth">📈 Menambah pengikut</option>
+                <option value="brand_building">🏆 Membangun brand</option>
+                <option value="customer_retention">❤️ Mempertahankan pelanggan</option>
+                <option value="urgency">⏰ Menciptakan urgency</option>
+                <option value="education">💡 Edukasi customer</option>
+                <option value="testimonial">⭐ Showcase testimoni</option>
+                <option value="behind_scenes">🎬 Behind the scenes</option>
+                <option value="custom">✏️ Custom (ketik sendiri)</option>
               </select>
+            </div>
+            <div class="field" id="custom-goal-field" style="display:none;">
+              <label for="k-tujuan-custom">Tujuan custom</label>
+              <input class="in" id="k-tujuan-custom" name="goal_custom" type="text" placeholder="Contoh: Mengajak customer datang ke acara, Menginformasikan perubahan jam buka, dll" />
+              <div class="note">Deskripsikan tujuan konten yang kamu inginkan</div>
             </div>
             <div class="field">
               <label for="k-extra">Instruksi tambahan</label>
@@ -136,13 +164,39 @@
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/animations.js"></script>
   <script type="module">
-    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.9/+esm";
+    import { animate, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/index.js";
     window.MotionLib = { animate, inView };
     if (typeof window.initMotionAnimations === "function") window.initMotionAnimations();
   </script>
   <script>
     (function () {
       let currentVersion = 0;
+
+      // Handle custom tone toggle
+      document.getElementById('k-tone')?.addEventListener('change', (e) => {
+        const customField = document.getElementById('custom-tone-field');
+        if (e.target.value === 'custom') {
+          customField.style.display = 'block';
+          document.getElementById('k-tone-custom').required = true;
+        } else {
+          customField.style.display = 'none';
+          document.getElementById('k-tone-custom').required = false;
+          document.getElementById('k-tone-custom').value = '';
+        }
+      });
+
+      // Handle custom goal toggle
+      document.getElementById('k-tujuan')?.addEventListener('change', (e) => {
+        const customField = document.getElementById('custom-goal-field');
+        if (e.target.value === 'custom') {
+          customField.style.display = 'block';
+          document.getElementById('k-tujuan-custom').required = true;
+        } else {
+          customField.style.display = 'none';
+          document.getElementById('k-tujuan-custom').required = false;
+          document.getElementById('k-tujuan-custom').value = '';
+        }
+      });
 
       document.querySelectorAll('#ver-tabs button').forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -157,7 +211,21 @@
 
       document.getElementById('content-gen-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.target).entries());
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Handle custom tone
+        if (data.tone === 'custom' && data.tone_custom) {
+          data.tone = data.tone_custom;
+        }
+        delete data.tone_custom;
+        
+        // Handle custom goal
+        if (data.goal === 'custom' && data.goal_custom) {
+          data.goal = data.goal_custom;
+        }
+        delete data.goal_custom;
+        
         window.dispatchEvent(new CustomEvent('umkm:content-generate', { detail: data }));
       });
 
